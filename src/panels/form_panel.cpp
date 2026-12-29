@@ -884,7 +884,9 @@ QWidget* FormPanel::faction(const Place& p) {
         }
         box->setCurrentIndex(row);
         QStringList enemies;
-        for (const QString& mine : now.toString().split(',', Qt::SkipEmptyParts))
+        const auto columns = db_.column_names("Factions");
+        const bool known = std::find(columns.begin(), columns.end(), "enemyList") != columns.end();  // not in the oldest versions
+        for (const QString& mine : !known ? QStringList() : now.toString().split(',', Qt::SkipEmptyParts))
             for (const QString& other : db_.first("SELECT enemyList FROM Factions WHERE faction=? LIMIT 1;", {mine.toInt()}).toString().split(',', Qt::SkipEmptyParts)) {
                 const QString name = names_.name("Factions", other.toInt()), shown = name.isEmpty() ? other.trimmed() : name;
                 if (!enemies.contains(shown)) enemies << shown;

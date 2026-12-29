@@ -1668,6 +1668,10 @@ static void test_value_lists() {
             "CREATE TABLE Factions (faction INT32, description TEXT4); INSERT INTO Factions VALUES (4,'Our own words'),(1,NULL);");
     CHECK(names.meaning("DestructibleComponent", "CurrencyIndex", 4) == "CurrencyTable 4: Boss" && names.meaning("DestructibleComponent", "CurrencyIndex", 5) == "CurrencyTable 5" && names.meaning("CurrencyIndex", "CurrencyIndex", 6).endsWith("not there"));
     CHECK(names.name("Factions", 4) == "Our own words" && names.name("Factions", 1) == faction_name(1) && !names.name("Factions", 1).isEmpty());
+    // Goods without an order of their own, as before 1.4
+    db.exec("CREATE TABLE LootMatrix (LootMatrixIndex INT32, LootTableIndex INT32); INSERT INTO LootMatrix VALUES (1,5); CREATE TABLE LootTable (itemid INT32, LootTableIndex INT32); INSERT INTO LootTable VALUES (2,5),(1,5); CREATE TABLE LootTableIndex (LootTableIndex INT32); INSERT INTO LootTableIndex VALUES (5);"
+            "CREATE TABLE LootMatrixIndex (LootMatrixIndex INT32); INSERT INTO LootMatrixIndex VALUES (1); CREATE TABLE Objects (id INT32, name TEXT4); INSERT INTO Objects VALUES (1,'a'),(2,'b');");
+    CHECK(goods_of(db, 1).size() == 2);
     const auto broken = broken_references(db, nullptr);
     CHECK(broken.size() == 1 && broken[0].rows.size() == 1 && broken[0].rows[0].value.toInt() == 6);
 }

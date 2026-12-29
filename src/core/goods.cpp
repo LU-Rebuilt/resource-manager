@@ -19,8 +19,10 @@ qlonglong free_number(DbManager& db, const std::string& table, const std::string
 std::vector<Good> goods_of(DbManager& db, qlonglong matrix) {
     std::vector<Good> out;
     if (matrix <= 0) return out;
-    db.query("SELECT t.itemid, t.rowid, NOT EXISTS (SELECT 1 FROM LootMatrix o WHERE o.LootTableIndex=t.LootTableIndex AND o.LootMatrixIndex<>?1)"
-             " FROM LootTable t WHERE t.LootTableIndex IN (SELECT LootTableIndex FROM LootMatrix WHERE LootMatrixIndex=?1) ORDER BY t.sortPriority, t.rowid;",
+    const auto columns = db.column_names("LootTable");
+    const bool sorted = std::find(columns.begin(), columns.end(), "sortPriority") != columns.end();  // not in versions before 1.4
+    db.query(std::string("SELECT t.itemid, t.rowid, NOT EXISTS (SELECT 1 FROM LootMatrix o WHERE o.LootTableIndex=t.LootTableIndex AND o.LootMatrixIndex<>?1)"
+                         " FROM LootTable t WHERE t.LootTableIndex IN (SELECT LootTableIndex FROM LootMatrix WHERE LootMatrixIndex=?1) ORDER BY ") + (sorted ? "t.sortPriority, " : "") + "t.rowid;",
              [&](sqlite3_stmt* s) { out.push_back({sqlite3_column_int64(s, 0), sqlite3_column_int64(s, 1), sqlite3_column_int(s, 2) != 0}); }, {matrix});
     return out;
 }
