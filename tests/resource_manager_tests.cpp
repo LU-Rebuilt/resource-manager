@@ -1433,7 +1433,7 @@ static void test_conditional_relations() {
                 const auto* found = conditional_relation_of(r.table, r.column, cells(row));
                 CHECK(found == &r);  // no two rules for one row
                 const auto to = target_of(r.table, r.column, cells(row));
-                CHECK(to.has_value() == r.proved && (!to || (std::string(to->parent) == r.parent && to->list == r.list)));
+                CHECK(to && std::string(to->parent) == r.parent && to->list == r.list);
                 rules.insert(QString("%1.%2 %3/%4 %5").arg(r.table, r.column).arg(by).arg(by2).arg(r.parent).toStdString());
             }
         CHECK(!conditional_relation_of(r.table, r.column, cells({{r.by, 9999}})) && !conditional_relation_of(r.table, r.column, cells({{r.by, QVariant()}})) && !conditional_relation_of(r.table, r.column, {}));
@@ -1441,11 +1441,11 @@ static void test_conditional_relations() {
     for (const char* rule : {"MissionTasks.target 0/0 Objects", "MissionTasks.target 2/0 Activities", "MissionTasks.target 14/0 Activities", "MissionTasks.target 16/0 Missions", "MissionTasks.target 21/0 SkillBehavior",
                              "MissionTasks.target 23/0 ZoneTable", "MissionTasks.target 30/0 ZoneTable", "MissionTasks.targetGroup 2/0 Activities", "MissionTasks.targetGroup 16/0 Missions", "MissionTasks.targetGroup 23/5 Missions",
                              "MissionTasks.targetGroup 23/12 ZoneTable", "MissionTasks.targetGroup 23/17 Objects", "MissionTasks.taskParam1 5/0 Emotes", "MissionTasks.taskParam1 10/0 SkillBehavior", "Preconditions.targetLOT 2/0 Objects",
-                             "Preconditions.targetLOT 7/0 Missions", "Rewards.value 0/0 Objects", "DeletionRestrictions.ids 0/0 Objects"})
+                             "Preconditions.targetLOT 7/0 Missions", "Preconditions.targetLOT 10/0 Objects", "Rewards.value 0/0 Objects", "MissionTasks.target 32/1 Objects", "MissionTasks.targetGroup 32/1 Objects", "DeletionRestrictions.ids 0/0 Objects"})
         CHECK(rules.contains(rule));
-    // Flags, factions, levels, places and flags of a mission name nothing
-    for (int type : {8, 9, 12, 14, 15, 22, 23}) CHECK(!target_of("Preconditions", "targetLOT", cells({{"type", type}})));
-    for (int type : {12, 24, 25, 27, 32}) CHECK(!target_of("MissionTasks", "target", cells({{"taskType", type}})));
+    // Flags, factions, levels and places name nothing, and what the client does not read neither
+    for (int type : {8, 9, 11, 12, 13, 14, 15, 19, 20, 22, 23}) CHECK(!target_of("Preconditions", "targetLOT", cells({{"type", type}})));
+    for (int type : {12, 17, 24, 25, 27, 32}) CHECK(!target_of("MissionTasks", "target", cells({{"taskType", type}})));
     CHECK(!target_of("MissionTasks", "targetGroup", cells({{"taskType", 23}, {"taskParam1", "6"}})) && !target_of("MissionTasks", "targetGroup", cells({{"taskType", 14}})) && !target_of("Rewards", "value", cells({{"RewardType", 2}})));
     CHECK(target_of("Objects", "id", {}) == std::nullopt && target_of("CurrencyIndex", "CurrencyIndex", {})->parent == std::string("CurrencyTable"));
     // Parts of an object by their kind
@@ -1519,9 +1519,11 @@ static void test_conditional_relations() {
     CHECK(renumbered(objects, "Preconditions", "id=1") == "1/2/901,903//1" && renumbered(missions, "Preconditions", "id=2") == "2/4/703,4//1" && renumbered(objects, "Preconditions", "id=4") == "4/0/-1//1");
     CHECK(renumbered(missions, "Preconditions", "id=3") == "3/23/1,3//1" && renumbered(objects, "Preconditions", "id=3") == "3/23/1,3//1");  // player flags
     CHECK(renumbered(objects, "DeletionRestrictions", "id=1") == "1/1/901,2/0" && renumbered(objects, "DeletionRestrictions", "id=2") == "2/1/1,2/1");
-    // One the forms and new numbers use, though the data does not prove it
-    db.exec("INSERT INTO MissionTasks VALUES (3,32,50,NULL,1,NULL,111);");
-    CHECK(renumbered(objects, "MissionTasks", "uid=111") == "3/32/950//1//111" && says("MissionTasks", "target", "uid=111").isEmpty());
+    // Donating names items only when taskParam1 is 1
+    db.exec("INSERT INTO MissionTasks VALUES (3,32,50,NULL,1,'0',111),(3,32,50,'60',1,'1',113);");
+    CHECK(renumbered(objects, "MissionTasks", "uid=111") == "3/32/50//1/0/111" && says("MissionTasks", "target", "uid=111").isEmpty());
+    CHECK(renumbered(objects, "MissionTasks", "uid=113") == "3/32/950/960/1/1/113" && says("MissionTasks", "target", "uid=113") == "Objects 50: Fifty");
+    db.exec("DELETE FROM MissionTasks WHERE uid=113;");
 
     // References that lead nowhere: only the missing numbers of a list, and only of rows it applies to
     db.copy_to(before);

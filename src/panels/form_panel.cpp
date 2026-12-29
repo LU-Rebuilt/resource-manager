@@ -43,13 +43,13 @@ const std::vector<TaskType>& task_types() {
         {16, "Complete missions", "Mission", "Or any of", "How many", ""},
         {17, "Earn reputation", "", "", "How much", ""},
         {21, "Collect power-ups", "Skill of the power-up", "Or any of", "How much", ""},
-        {22, "Tame a pet", "Pet", "Or any of", "How many", "Kind of pet task"},
+        {22, "Tame a pet", "Pet", "Or any of", "How many", "Time limit"},
         {23, "Race", "Track", "Tracks or missions", "Goal", "Kind of race task"},
         {24, "Set a player flag", "", "Any of these flags", "How many", ""},
         {25, "Place models on a property", "", "", "How many", ""},
         {27, "Add behaviors to models", "", "", "How many", ""},
         {30, "Visit properties", "Zone", "Or any of", "How many", ""},
-        {32, "Donate", "To what", "", "How many", "Setting"},
+        {32, "Donate", "Item", "Or any of", "How many", "0: any brick, 1: only these"},
     };
     return list;
 }

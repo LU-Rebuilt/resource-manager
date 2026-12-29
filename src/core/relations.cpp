@@ -129,10 +129,10 @@ const Relation* relation_of(const std::string& table, const std::string& column)
     return nullptr;
 }
 
-// Each line was checked in every client from 0.179.12 to 1.10.64 by comparing the numbers, and by what
-// the tasks and conditions say in the game. Left out: what only a server's code tells, and columns
-// where no table fits (the target of taskType 12, 24, 25 and 27, conditions about flags, factions
-// and levels).
+// Each line was checked in every client from 0.179.12 to 1.10.64 by comparing the numbers, and against
+// what the 1.10.64 client does with them. Left out: columns the client does not read for that kind,
+// though some rows have a number there (the target of taskType 12, 17 and 24, conditions 11, 13, 19
+// and 20), and those that name nothing with a table of its own here (flags, teams and levels).
 const std::vector<ConditionalRelation>& conditional_relations() {
     static const std::vector<ConditionalRelation> list = {
         // 7, 13 and 29 occur in other versions only
@@ -142,7 +142,9 @@ const std::vector<ConditionalRelation>& conditional_relations() {
         {"MissionTasks", "target", "taskType", {16}, "Missions", "id"},
         {"MissionTasks", "target", "taskType", {21}, "SkillBehavior", "skillID"},
         {"MissionTasks", "target", "taskType", {23, 29, 30}, "ZoneTable", "zoneID"},
-        {.table = "MissionTasks", .column = "target", .by = "taskType", .is = {32}, .parent = "Objects", .parent_column = "id", .proved = false},  // always 9999, a test item
+        // Donating counts any brick unless taskParam1 is 1; all rows have 0, and 9999 as a target that is not read
+        {"MissionTasks", "target", "taskType", {32}, "Objects", "id", false, nullptr, nullptr, "taskParam1", {1}},
+        {"MissionTasks", "targetGroup", "taskType", {32}, "Objects", "id", true, nullptr, nullptr, "taskParam1", {1}},
         {"MissionTasks", "targetGroup", "taskType", {0, 1, 3, 10, 11, 15, 22}, "Objects", "id", true},
         // Quick Builds that share an activity with others are named by their object
         {"MissionTasks", "targetGroup", "taskType", {2}, "Activities", "ActivityID", true, "Objects", "id"},
@@ -154,7 +156,7 @@ const std::vector<ConditionalRelation>& conditional_relations() {
         {"MissionTasks", "targetGroup", "taskType", {23}, "Objects", "id", true, nullptr, nullptr, "taskParam1", {17}},
         {"MissionTasks", "taskParam1", "taskType", {5}, "Emotes", "id", true},
         {"MissionTasks", "taskParam1", "taskType", {10}, "SkillBehavior", "skillID", true},
-        {"Preconditions", "targetLOT", "type", {0, 1, 2, 3, 10, 11, 13, 20}, "Objects", "id", true},
+        {"Preconditions", "targetLOT", "type", {0, 1, 2, 3, 10}, "Objects", "id", true},
         {"Preconditions", "targetLOT", "type", {4, 5, 6, 7, 21}, "Missions", "id", true},
         {"Rewards", "value", "RewardType", {0}, "Objects", "id"},
         {"DeletionRestrictions", "ids", "checkType", {0}, "Objects", "id", true},
@@ -189,7 +191,7 @@ const ConditionalRelation* conditional_relation_of(const std::string& table, con
 
 std::optional<Target> target_of(const std::string& table, const std::string& column, const Cell& cell) {
     if (const Relation* r = relation_of(table, column)) return Target{r->parent, r->parent_column};
-    if (const ConditionalRelation* r = conditional_relation_of(table, column, cell); r && r->proved) return Target{r->parent, r->parent_column, r->list, r->also, r->also_column};
+    if (const ConditionalRelation* r = conditional_relation_of(table, column, cell); r) return Target{r->parent, r->parent_column, r->list, r->also, r->also_column};
     if (cell && table == "ComponentsRegistry" && column == "component_id")
         if (const QVariant type = cell("component_type"); type.isValid())
             if (const ComponentType* c = component_type(type.toInt()); c && *c->table) return Target{c->table, c->key};
@@ -211,7 +213,7 @@ std::vector<qlonglong> numbers_in(const QVariant& value) {
 std::vector<qlonglong> rows_naming(DbManager& db, const ConditionalRelation& r, const std::string& parent, qlonglong number) {
     std::vector<qlonglong> out;
     const bool other = r.also && parent == r.also;
-    if ((parent != r.parent && !other) || !r.proved || number <= 0) return out;
+    if ((parent != r.parent && !other) || number <= 0) return out;
     try {
         // A number that the first table has is meant there
         if (other && db.first("SELECT 1 FROM " + DbManager::quoted(r.parent) + " WHERE " + DbManager::quoted(r.parent_column) + "=? LIMIT 1;", {number}).isValid()) return out;
@@ -262,7 +264,7 @@ const std::vector<ComponentType>& component_types() {
         // The list of older clients says RebuildComponent, which has these ids too. But the rows of
         // ModularBuildComponent are exactly these, and name the rocket or car that is built there.
         {12, "Rebuild", "ModularBuildComponent", "id"},
-        {13, "RebuildStart", "", ""},  // has ids, but no table fits them better than chance
+        {13, "RebuildStart", "", ""},  // has ids, but the client loads no row for them
         {14, "RebuildActivator", "", ""},
         {16, "Vendor", "VendorComponent", "id"},
         {17, "Inventory", "InventoryComponent", "id"},
@@ -271,7 +273,7 @@ const std::vector<ComponentType>& component_types() {
         {20, "RigidBodyPhantomPhysics", "PhysicsComponent", "id"},
         {22, "Chest", "", ""},
         {23, "Collectible", "CollectibleComponent", "id"},
-        {24, "Blueprint", "Blueprints", "id"},
+        {24, "Blueprint", "Blueprints", "id"},  // registered for it, though the client reads no row
         {25, "MovingPlatform", "MovingPlatforms", "id"},
         {26, "Pet", "PetComponent", "id"},
         {27, "PlatformBoundary", "", ""},

@@ -34,7 +34,6 @@ struct ConditionalRelation {
     const char* also_column = nullptr;
     const char* by2 = nullptr;   // a second condition
     std::vector<int> is2 = {};
-    bool proved = true;     // false: only the forms and new numbers use it, nothing is said about the value
 };
 const std::vector<ConditionalRelation>& conditional_relations();
 

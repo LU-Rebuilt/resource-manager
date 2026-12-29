@@ -84,7 +84,7 @@ std::vector<BrokenReferences> broken_references(DbManager& db, DbManager* old) {
     };
     for (const ConditionalRelation& r : conditional_relations()) {
         const auto names = db.column_names(r.table);
-        if (names.empty() || !r.proved || !db.has_table(r.parent)) continue;
+        if (names.empty() || !db.has_table(r.parent)) continue;
         auto values = [](const std::vector<int>& all) {
             QStringList text;
             for (int v : all) text << QString::number(v);
