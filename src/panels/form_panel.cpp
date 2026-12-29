@@ -42,7 +42,7 @@ const std::vector<TaskType>& task_types() {
         {15, "Talk to (no mission of its own)", "Whom", "Or any of", "How many", ""},
         {16, "Complete missions", "Mission", "Or any of", "How many", ""},
         {17, "Earn reputation", "", "", "How much", ""},
-        {19, "Deliver to a showcase", "Object", "", "How many", ""},
+        {19, "Deliver to a showcase", "Object (not compared)", "", "Count (not read)", ""},
         {21, "Collect power-ups", "Skill of the power-up", "Or any of", "How much", ""},
         {22, "Tame a pet", "Pet", "Or any of", "How many", "Time limit"},
         {23, "Race", "Track", "Tracks or missions", "Goal", "Kind of race task"},

@@ -158,13 +158,15 @@ std::string number_of(const Relation& r) {
 // and 20), and those that name nothing with a table of its own here (teams and levels).
 const std::vector<ConditionalRelation>& conditional_relations() {
     static const std::vector<ConditionalRelation> list = {
-        // 7, 13, 19 and 29 occur in other versions only; 25 names models there, and nothing in 1.10.64
+        // 7, 13, 19 and 29 occur in other versions only, and the client does not compare the target of 19.
+        // That 25 names models is seen from the data of older versions; in 1.10.64 it is empty
         {"MissionTasks", "target", "taskType", {0, 1, 3, 4, 5, 7, 9, 10, 11, 13, 15, 19, 22, 25}, "Objects", "id"},
         {"MissionTasks", "target", "taskType", {2}, "Activities", "ActivityID"},
         {"MissionTasks", "target", "taskType", {14}, "Activities", "ActivityID", false, "Objects", "id"},  // the object: four tasks of 1.4.49
         {"MissionTasks", "target", "taskType", {16}, "Missions", "id"},
         {"MissionTasks", "target", "taskType", {21}, "SkillBehavior", "skillID"},
-        // Customizing a car has no track: the one such task with a target, in 0.179, names who gives the mission
+        // Customizing a car: the client only compares the number. The one such task with a target, in
+        // 0.179, most likely names who gives the mission; it is no zone in any version
         {"MissionTasks", "target", "taskType", {23}, "Objects", "id", false, nullptr, nullptr, "taskParam1", {6}},
         {"MissionTasks", "target", "taskType", {23, 29, 30}, "ZoneTable", "zoneID"},
         // Donating counts any brick unless taskParam1 is 1; all rows have 0, and 9999 as a target that is not read
@@ -188,7 +190,7 @@ const std::vector<ConditionalRelation>& conditional_relations() {
         {"Preconditions", "targetLOT", "type", {9, 23}, "PlayerFlags", "id", true},
         {"Rewards", "value", "RewardType", {0}, "Objects", "id"},
         {"DeletionRestrictions", "ids", "checkType", {0}, "Objects", "id", true},
-        // No data of the object's own, as the tables of component_types() are: objects share a condition
+        // From the data: the client creates nothing for such a row and gives this part to the player itself
         {"ComponentsRegistry", "component_id", "component_type", {57}, "Preconditions", "id"},
     };
     return list;
@@ -308,7 +310,7 @@ const std::vector<ComponentType>& component_types() {
         {12, "Rebuild", "ModularBuildComponent", "id"},
         {13, "RebuildStart", "", ""},  // has ids, but the client loads no row for them
         {14, "RebuildActivator", "", ""},
-        {15, "IconOnly", "", ""},  // one object has it, with the number of a look that is gone
+        {15, "IconOnly", "", ""},  // creates nothing; one object has it, with the number of a look that is gone
         {16, "Vendor", "VendorComponent", "id"},
         {17, "Inventory", "InventoryComponent", "id"},
         {18, "ProjectilePhysics", "PhysicsComponent", "id"},
@@ -360,13 +362,13 @@ const std::vector<ComponentType>& component_types() {
         {71, "RacingControl", "Activities", "ActivityID"},
         {72, "FactionTrigger", "", ""},
         {73, "MissionOffer", "MissionNPCComponent", "id"},
-        {74, "RacingStats", "", ""},
+        {74, "RacingStats", "", ""},  // worked out from the modules of the car
         {75, "LupExhibit", "LUPExhibitComponent", "id"},
         {76, "BBB", "", ""},
         {77, "SoundTrigger", "", ""},
         {78, "ProximityMonitor", "ProximityMonitorComponent", "id"},
         {79, "RacingSoundTrigger", "", ""},
-        {95, "UserControl", "", ""},
+        {95, "UserControl", "", ""},  // the client gives it to the local player itself
         {97, "MultiZoneEntrance", "", ""},
         {100, "DonationVendor", "", ""},
         {102, "AchievementVendor", "", ""},
