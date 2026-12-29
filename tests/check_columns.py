@@ -18,6 +18,14 @@ EXCEPTIONS = {
     ("mapIcon", "iconState"): {"183"},  # one vendor of the later database; the number of its icon by mistake
 }
 
+# Not in 1.10.64 or the version after it: from older versions, a later one, or modifications. Give a
+# database that has them to check these too.
+OTHER_VERSIONS = {
+    "AICombatBehaviorTypes", "AICombatRoleTypes", "ComponentsRegistryServer", "CurrencyIndex", "FaceItemComponent",
+    "Footsteps", "LUPObjects", "NPCCreateData", "PreconditionTypes", "XrefPet2PropertyPet", "mapAnimationFlags",
+    "mapComponentType", "mapFacesAndHair", "testCharacters", "testtable2", ("SurfaceType", "Name"),
+}
+
 
 def values_of(value):
     """The numbers of a cell: one, or several in a text."""
@@ -70,7 +78,8 @@ def main(paths):
                                 f"{table}.{name}: value {part} has no meaning" + (" (known)" if known_exception else ""))
     for table, entry in columns.items():
         for name in entry["columns"]:
-            if (table, name) not in seen:
+            elsewhere = (table, name) in OTHER_VERSIONS or (table in OTHER_VERSIONS and table not in {t for t, _ in seen})
+            if (table, name) not in seen and not elsewhere:
                 errors.append(f"{table}.{name}: not in any of the databases")
     for e in sorted(set(errors)):
         print(e)
