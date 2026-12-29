@@ -87,6 +87,7 @@ NewNumbers new_numbers(DbManager& mine, const std::vector<MergeSource>& sources,
 // Every table and column whose number is what other rows refer to a thing by.
 std::vector<std::pair<std::string, std::string>> numbered_things();
 std::set<qlonglong> numbers_of(DbManager& db, const std::string& table, const std::string& column);  // above 0
+std::set<qlonglong> named_flags(DbManager& db);  // also those without a row of their own
 // The table of such a thing and those with rows that belong to it alone, with the column that has
 // its number. columns: the tables there are.
 std::vector<std::pair<std::string, std::string>> rows_of_thing(const std::string& table, const std::map<std::string, std::vector<std::string>>& columns);

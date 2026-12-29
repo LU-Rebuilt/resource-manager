@@ -1847,6 +1847,132 @@ static void test_player_flags() {
     CHECK(uses.size() == 1 && uses[0].changed && again.paths.at(0).waypoints.at(0).config == (lu::assets::LdfConfig{{"quickbuild_single_build_player_flag", "1:1370"}, {"castskill", "1:36"}, {"other", "1:36"}}));
 }
 
+// A mod whose flag got another number here is updated, and its new version uses that number itself
+static void test_player_flags_update() {
+    QTemporaryDir dir;
+    auto file = [&](const char* name) { return dir.filePath(QString("%1.sqlite").arg(name)).toStdString(); };
+    auto run = [&](const char* name, const std::string& sql) { DbManager db; db.open(file(name)); db.exec(sql); };
+    run("base", "CREATE TABLE PlayerFlags (id INT32, SessionOnly INT_BOOL); INSERT INTO PlayerFlags VALUES (7,NULL);"
+                "CREATE TABLE Missions (id INT32, defined_type TEXT4, UIPrereqID INT32); CREATE TABLE MissionTasks (id INT32, taskType INT32, target INT32, targetGroup TEXT4, uid INT32);"
+                "CREATE TABLE Preconditions (id INT32, type INT32, targetLOT TEXT4); CREATE TABLE ItemComponent (id INT32, reqFlagID INT32);"
+                "CREATE TABLE LootMatrix (LootMatrixIndex INT32, LootTableIndex INT32, id INT32, flagID INT32); CREATE TABLE Activities (ActivityID INT32, CommunityActivityFlagID INT32); CREATE TABLE PetComponent (id INT32, playerFlag INT32);");
+    for (const char* n : {"open", "a", "a2", "b", "c"}) { DbManager from; from.open(file("base")); from.copy_to(file(n)); }
+    // Every place that names a flag, with 100 in row 20 and the second flag in row 30
+    auto rows = [](int row, int flag) {
+        return QString("INSERT INTO PlayerFlags VALUES (%2,NULL); INSERT INTO Missions VALUES (%1,'a',%2); INSERT INTO MissionTasks VALUES (%1,24,%2,'7,%2',%1); INSERT INTO Preconditions VALUES (%1,9,'%2'),(%1+1,23,'7,%2');"
+                       "INSERT INTO ItemComponent VALUES (%1,%2); INSERT INTO LootMatrix VALUES (%1,1,%1,%2); INSERT INTO Activities VALUES (%1,%2); INSERT INTO PetComponent VALUES (%1,%2);").arg(row).arg(flag).toStdString();
+    };
+    run("a", rows(20, 100));
+    run("a2", rows(20, 100) + rows(30, 101));
+    run("b", "INSERT INTO PlayerFlags VALUES (100,NULL); INSERT INTO Missions VALUES (10,'b',100);");
+    // Another mod beside the update: 102 is a flag of its own, 103 is only named
+    run("c", "INSERT INTO PlayerFlags VALUES (102,NULL); INSERT INTO Missions VALUES (40,'c',102),(41,'c',103);");
+
+    auto scene = [&](const char* name, const std::string& settings) {
+        lu::assets::LvlFile lvl;
+        lvl.version = 45;
+        lvl.has_objects = true;
+        auto& o = lvl.objects.emplace_back();
+        o.object_id = 1;
+        o.lot = 5;
+        o.config_text = settings;
+        o.config = lu::assets::ldf_parse_name_value(o.config_text);
+        const auto bytes = lu::assets::lvl_write(lvl);
+        QFile f(dir.filePath(name));
+        CHECK(f.open(QIODevice::WriteOnly) && f.write(reinterpret_cast<const char*>(bytes.data()), static_cast<qint64>(bytes.size())) > 0);
+    };
+    auto script = [&](const char* name, const char* text) { QFile f(dir.filePath(name)); CHECK(f.open(QIODevice::WriteOnly) && f.write(text) > 0); };
+    scene("a.lvl", "altFlagID=1:100");
+    scene("a2.lvl", "altFlagID=1:100\nflag=1:101");
+    script("a.lua", "player:SetFlag{iFlagID = 100, bFlag = true}\n");
+    script("a2.lua", "player:SetFlag{iFlagID = 100, bFlag = true}\nplayer:SetFlag{iFlagID = 101, bFlag = true}\nequipFlag = 101\n");
+    auto package = [&](const char* name, const char* from, const char* version, bool files) {
+        ModPackage p = make_package(file("base"), file(from), {}, {});
+        p.name = name;
+        p.version = version;
+        std::vector<std::pair<QString, QString>> inside;
+        if (files) inside = {{"res/scripts/a.lua", dir.filePath(QString("%1.lua").arg(from))}, {"res/maps/a.lvl", dir.filePath(QString("%1.lvl").arg(from))}};
+        write_package_file(dir.filePath(QString("%1.cdpackage").arg(from)), p, inside);
+    };
+    package("A", "a", "1", true);
+    package("A", "a2", "2", true);
+    package("B", "b", "1", false);
+    package("C", "c", "1", false);
+    for (const char* f : {"mesh", "textures", "scripts", "maps"}) QDir().mkpath(dir.filePath(QString("res/") + f));
+
+    DbManager db;
+    db.open(file("open"));
+    QUndoStack undo;
+    Editor editor(db, &undo);
+    Names names(db);
+    ModsPanel mods(editor);
+    auto installed = [&](const char* name) { QFile f(dir.filePath(QString("res/") + name)); return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray(); };
+    auto settings = [&] {
+        const QByteArray bytes = installed("maps/a.lvl");
+        return bytes.isEmpty() ? std::string() : lu::assets::lvl_parse({reinterpret_cast<const uint8_t*>(bytes.constData()), static_cast<size_t>(bytes.size())}).objects.at(0).config_text;
+    };
+    // What each place of the rows from `row` on names
+    auto places = [&](int row) {
+        return one(db, QString("SELECT (SELECT UIPrereqID FROM Missions WHERE id=%1) || ' ' || (SELECT target || ':' || targetGroup FROM MissionTasks WHERE uid=%1) || ' ' || (SELECT targetLOT FROM Preconditions WHERE id=%1) || ' ' ||"
+                               " (SELECT targetLOT FROM Preconditions WHERE id=%1+1) || ' ' || (SELECT reqFlagID FROM ItemComponent WHERE id=%1) || ' ' || (SELECT flagID FROM LootMatrix WHERE LootMatrixIndex=%1) || ' ' ||"
+                               " (SELECT CommunityActivityFlagID FROM Activities WHERE ActivityID=%1) || ' ' || (SELECT playerFlag FROM PetComponent WHERE id=%1)").arg(row).toStdString()).toString();
+    };
+    auto all_name = [](int flag) { return QString("%1 %1:7,%1 %1 7,%1 %1 %1 %1 %1").arg(flag); };
+    auto flags = [&] { return one(db, "SELECT group_concat(id, ' ') FROM (SELECT id FROM PlayerFlags ORDER BY id)").toString(); };
+    auto with = [&](std::initializer_list<const char*> files, const std::function<void(MergePanel&)>& check) {
+        MergePanel panel(editor, names);
+        QObject::connect(&panel, &MergePanel::install_files, &mods, [&](const QString& p) { CHECK(mods.install(p, false)); });
+        for (const char* f : files) CHECK(panel.add_source(dir.filePath(QString("%1.cdpackage").arg(f))));
+        CHECK(panel.compare());
+        check(panel);
+        panel.decide_by_order();
+        CHECK(panel.merge());
+    };
+    with({"b", "a"}, [&](MergePanel& p) {
+        p.flags_too()->setChecked(true);
+        p.give_new_numbers();
+    });
+    CHECK(flags() == "7 100 101" && places(20) == all_name(101) && settings() == "altFlagID=1:101" && installed("scripts/a.lua").contains("iFlagID = 101,"));
+    // The same version again: nothing is in the way, so the number stays without being asked for
+    with({"a"}, [&](MergePanel& p) { CHECK(!p.flags_too()->isChecked() && p.plan().clashes.empty() && p.about().contains("PlayerFlags 100 is now 101") && !p.about().contains("again: ")); });
+    CHECK(flags() == "7 100 101" && places(20) == all_name(101));
+    const std::string before = file("before");
+    db.copy_to(before);
+
+    // The box is not checked: no flag gets a number, all have those of the package, and it says so
+    with({"a2"}, [&](MergePanel& p) {
+        CHECK(!p.flags_too()->isChecked() && !p.flags_too()->isHidden() && !p.about().contains("is now"));
+        CHECK(p.about().contains("number of their package again: 100 of A") && p.about().contains("does not reach the code of the server"));
+        CHECK(p.plan().clashes.size() == 1 && p.plan().clashes[0].number == 100);
+        CHECK(compare(db, before).empty());  // nothing is written yet
+    });
+    CHECK(flags() == "7 100 101" && places(20) == all_name(100) && places(30) == all_name(101) && settings() == "altFlagID=1:100\nflag=1:101");
+    CHECK(installed("scripts/a.lua") == "player:SetFlag{iFlagID = 100, bFlag = true}\nplayer:SetFlag{iFlagID = 101, bFlag = true}\nequipFlag = 101\n");
+    undo.undo();
+    CHECK(compare(db, before).empty());
+
+    // Checked: the older one keeps what it got here, and the new one gets a number nobody uses or names
+    with({"a2", "c"}, [&](MergePanel& p) {
+        p.flags_too()->setChecked(true);
+        CHECK(p.plan().clashes.empty() && p.about().contains("PlayerFlags 100 is now 101") && p.about().contains("PlayerFlags 101 is now 104") && p.about().contains("does not reach the code of the server"));
+        CHECK(compare(db, before).empty());
+        // And back again
+        p.flags_too()->setChecked(false);
+        CHECK(!p.about().contains("is now") && p.about().contains("again: 100 of A"));
+        p.flags_too()->setChecked(true);
+        QDir().mkpath(dir.filePath("out"));
+        CHECK(p.save_files(dir.filePath("out")));
+        QFile list(dir.filePath("out/new numbers.txt"));
+        CHECK(list.open(QIODevice::ReadOnly) && list.readAll().contains("equipFlag = 101"));  // to look at
+    });
+    CHECK(flags() == "7 100 101 102 104" && places(20) == all_name(101) && places(30) == all_name(104) && settings() == "altFlagID=1:101\nflag=1:104");
+    CHECK(installed("scripts/a.lua") == "player:SetFlag{iFlagID = 101, bFlag = true}\nplayer:SetFlag{iFlagID = 104, bFlag = true}\nequipFlag = 101\n");
+    CHECK(one(db, "SELECT group_concat(UIPrereqID, ' ') FROM Missions WHERE id IN (10,40,41)") == "100 102 103");
+    // Once more: both have their numbers by now
+    with({"a2"}, [&](MergePanel& p) { CHECK(!p.flags_too()->isChecked() && p.about().contains("PlayerFlags 101 is now 104") && !p.about().contains("again: ")); });
+    CHECK(flags() == "7 100 101 102 104" && places(20) == all_name(101) && places(30) == all_name(104));
+}
+
 // Lists the database itself has of what the values of a column stand for
 static void test_value_lists() {
     DbManager db;
@@ -3858,6 +3984,7 @@ int main(int argc, char** argv) {
     test_conditional_relations();
     test_older_versions();
     test_player_flags();
+    test_player_flags_update();
     test_value_lists();
     test_column_help();
     test_chances();

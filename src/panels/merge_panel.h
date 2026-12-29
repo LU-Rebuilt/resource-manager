@@ -96,6 +96,7 @@ private:
     LocaleFile text_without_;
     std::unique_ptr<QTemporaryDir> unpacked_;
     NewNumbers numbers_;
+    QStringList flags_back_;  // flags of an updated mod that have the package's number again
     MergePlan plan_;
     std::map<QString, std::optional<MergeOption>> decided_;  // what was chosen, for the next comparison; none: the open database's
     bool merging_ = false;

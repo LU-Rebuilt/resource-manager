@@ -526,8 +526,7 @@ NewNumbers new_numbers(DbManager& mine, const std::vector<MergeSource>& sources,
             auto look = [&](DbManager& db) {
                 if (db.has_table(c.table))
                     db.query("SELECT DISTINCT " + DbManager::quoted(c.column) + " FROM " + DbManager::quoted(c.table) + ";", [&](sqlite3_stmt* s) { numbers.insert(sqlite3_column_int64(s, 0)); });
-                if (c.table == kPlayerFlags)  // some are named without a row of their own
-                    rows_naming(db, c.table, [&](const auto&, const auto&, const auto&, const Row&, const std::vector<qlonglong>& named) { numbers.insert(named.begin(), named.end()); });
+                if (c.table == kPlayerFlags) numbers.merge(named_flags(db));
             };
             look(mine);
             for (const auto& db : others) look(*db);
@@ -541,6 +540,12 @@ NewNumbers new_numbers(DbManager& mine, const std::vector<MergeSource>& sources,
         }
     }
     return given;
+}
+
+std::set<qlonglong> named_flags(DbManager& db) {
+    std::set<qlonglong> out;
+    rows_naming(db, kPlayerFlags, [&](const auto&, const auto&, const auto&, const Row&, const std::vector<qlonglong>& named) { out.insert(named.begin(), named.end()); });
+    return out;
 }
 
 std::vector<std::pair<std::string, std::string>> numbered_things() {

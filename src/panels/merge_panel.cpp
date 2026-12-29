@@ -122,6 +122,7 @@ MergePanel::MergePanel(Editor& editor, Names& names, QWidget* parent) : QWidget(
     connect(flags_too_, &QCheckBox::toggled, this, [this](bool on) {
         // Off again: the old numbers come back
         if (!on && std::erase_if(numbers_, [](const auto& n) { return std::get<1>(n.first) == kPlayerFlags; })) compare();
+        else if (on && !flags_back_.isEmpty()) compare();  // they keep what they had here, and the new ones get another
         else if (!plan_.items.empty()) show_plan();
     });
     connect(save_files_, &QPushButton::clicked, this, [this] {
@@ -342,6 +343,22 @@ void MergePanel::show_files() {
         } else list_->item(i)->setText(with(list_->item(i)->data(Qt::UserRole).toString(), sources_[static_cast<size_t>(i)].text));
 }
 
+// The flags a package names, also without a row of their own
+static std::set<qlonglong> named_flags(const ModPackage& package) {
+    std::set<std::pair<std::string, std::string>> columns;
+    for (const Relation& r : relations()) if (r.parent == std::string(kPlayerFlags)) columns.emplace(r.table, r.column);
+    for (const ConditionalRelation& r : conditional_relations()) if (r.parent == std::string(kPlayerFlags)) columns.emplace(r.table, r.column);
+    std::set<qlonglong> out;
+    auto take = [&](const std::string& table, const std::string& column, const QVariant& value) {
+        if (columns.contains({table, column})) for (qlonglong n : numbers_in(value)) out.insert(n);
+    };
+    for (const auto& r : package.rows) {
+        for (const auto& [column, value] : r.row) take(r.table, column, value);
+        for (const auto& c : r.cells) take(r.table, c.column, c.after);
+    }
+    return out;
+}
+
 bool MergePanel::compare() {
     if (!db_.is_open() || sources_.empty()) return false;
     Busy busy;
@@ -361,6 +378,7 @@ bool MergePanel::compare() {
             unpacked_ = std::make_unique<QTemporaryDir>();
             replaced_.clear();
             without_.reset();
+            flags_back_.clear();
             const auto merged = db_mods(db_);
             for (size_t i = 0; i < packages_.size(); ++i)
                 for (const DbMod& m : merged)
@@ -374,6 +392,24 @@ bool MergePanel::compare() {
                             std::set<qlonglong> used = all;
                             for (const auto& [key, to] : numbers_) if (std::get<1>(key) == table) used.insert(to);
                             for (const auto& [t, column] : numbered_things()) if (t == table) used.merge(numbers_of(db_, t, column));
+                            for (const ModPackage& other : packages) if (const auto n = other.new_numbers.find(table); n != other.new_numbers.end()) used.insert(n->second.begin(), n->second.end());
+                            if (table == kPlayerFlags) {
+                                used.merge(resource_manager::named_flags(db_));
+                                for (const ModPackage& other : packages) used.merge(named_flags(other));
+                                // Unasked no flag gets a number: the older one has that of the package again
+                                for (bool more = !flags_too_->isChecked(); more;) {
+                                    more = false;
+                                    const Numbers were(numbers_, source);
+                                    const auto flags = were.all().find(table);
+                                    if (flags == were.all().end()) break;
+                                    for (const auto& [from, to] : flags->second) {
+                                        if (!all.contains(to) || were.has(table, to)) continue;
+                                        numbers_.erase({source, table, from});
+                                        flags_back_ << QString("%1 of %2, here %3 so far").arg(from).arg(sources_[i].name).arg(to);
+                                        more = true;
+                                    }
+                                }
+                            }
                             const Numbers now(numbers_, source);
                             const auto mapped = now.all().find(table);
                             if (mapped == now.all().end()) continue;
@@ -406,6 +442,7 @@ bool MergePanel::compare() {
                 if (packages_[i] && !packages_[i]->refused.isEmpty()) plan_.notes << QString("%1 has files that do not go into a client: %2").arg(sources_[i].name, packages_[i]->refused.mid(0, 4).join("; ") + (packages_[i]->refused.size() > 4 ? "; …" : ""));
         } else {
             compared_ = sources_;
+            flags_back_.clear();
             replaced_.clear();
             without_.reset();
             plan_ = plan_merge(db_, base_, compared_, numbers_, &names_.locale(), base_text_);
@@ -580,7 +617,9 @@ void MergePanel::show_plan() {
         }
         about << QString("⚠ Player flags with one number for different things: %1. As it is they keep their numbers and each is one flag for all of them: choose its row as with any conflict. For numbers of their own check \"%2\" and give new numbers.").arg(some.join(", "), flags_too_->text());
     }
-    if (flags_clash || flags_changed)
+    if (!flags_back_.isEmpty())
+        about << QString("⚠ Player flags that have the number of their package again: %1. The new version uses that number for something else. To keep it, check \"%2\": then the other one gets a new number.").arg(flags_back_.join("; "), flags_too_->text());
+    if (flags_clash || flags_changed || !flags_back_.isEmpty())
         about << "⚠ A new number for a player flag reaches the database, and in the files that are saved or installed the zones and the lines of scripts that plainly name a flag. It does not reach the code of the server, nor scripts that work the number out or call it something else: "
                  "change those by hand, or keep the numbers. \"new numbers.txt\", beside the saved files, lists the places in scripts to look at.";
     if (!numbers_.empty()) {
@@ -595,7 +634,7 @@ void MergePanel::show_plan() {
     about << plan_.notes;
     about_->setText(about.join("\n"));
     const auto changeable = std::count_if(plan_.clashes.begin(), plan_.clashes.end(), [this](const NumberClash& c) { return gets_number(c); });
-    flags_too_->setVisible(flags_clash || flags_changed);
+    flags_too_->setVisible(flags_clash || flags_changed || !flags_back_.isEmpty());
     renumber_->setVisible(changeable > 0);
     renumber_->setText("Give new numbers to " + counted(static_cast<qulonglong>(changeable), "thing", "things"));
     save_files_->setVisible(!numbers_.empty());
