@@ -96,6 +96,8 @@ public:
     static QByteArray to_1252(const QString& text);  // throws DbError for other letters
 
     // "name", safe to put in a statement.
+    // table.column. A quoted name alone that no column has is a text to SQLite, not an error.
+    static std::string quoted(const std::string& table, const std::string& column) { return quoted(table) + "." + quoted(column); }
     static std::string quoted(const std::string& name);
 
 private:

@@ -41,6 +41,8 @@ public:
     qlonglong current() const { return key_; }
     UsesView* uses() const { return uses_; }
     FormPanel* form() const { return form_; }
+    // What a right-click on a line of the rows offers.
+    void fill_menu(QMenu& menu, const QTreeWidgetItem* item);
     // After another locale.xml was loaded.
     void reload_languages();
 

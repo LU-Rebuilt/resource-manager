@@ -139,7 +139,7 @@ namespace {
 std::map<qlonglong, QString> names_of(Names& names, const std::string& table) {
     std::map<qlonglong, QString> out;
     if (table == "component_type") {
-        for (const ComponentType& c : component_types()) out[c.type] = c.name;
+        for (const ComponentType& c : component_types()) out[c.type] = names.component(c.type);
         return out;
     }
     for (const Relation& r : relations())

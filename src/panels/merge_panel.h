@@ -62,6 +62,7 @@ private:
     bool with_packages() const;
     size_t files_to_install() const;
     // A package as a file with the new numbers.
+    Numbers numbers_of_source(size_t source) const;
     void write_renumbered(size_t source, const QString& to, const Numbers& numbers, std::vector<NumberUse>& uses) const;
     std::string as_sqlite(const QString& path);
     void show_plan();

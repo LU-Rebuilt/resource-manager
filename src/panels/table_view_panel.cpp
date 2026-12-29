@@ -228,21 +228,46 @@ void TableViewPanel::change_many() {
 void TableViewPanel::context_menu(const QPoint& pos) {
     const QModelIndex at = table_view_->indexAt(pos);
     if (!at.isValid()) return;
+    QMenu menu;
+    fill_menu(menu, at);
+    menu.exec(table_view_->viewport()->mapToGlobal(pos));
+}
+
+void TableViewPanel::fill_menu(QMenu& menu, const QModelIndex& at) {
     const std::string table = model_->current_table(), column = model_->column(at.column());
     const QVariant value = model_->value(at);
-
-    QMenu menu;
-    if (const Relation* r = relation_of(table, column)) {
-        const Relation to = *r;
+    const Cell cell_of = [&](const std::string& name) {
+        for (int c = 0; c < model_->columnCount(); ++c)
+            if (model_->column(c) == name) return model_->value(model_->index(at.row(), c));
+        return QVariant();
+    };
+    std::optional<Target> to = target_of(table, column, cell_of);
+    if (const ValueList* kinds = to ? nullptr : value_list_of(table, column)) to = Target{kinds->list, kinds->key};
+    if (to && db_.has_table(to->parent)) {
         const int64_t rowid = model_->rowid(at.row());
-        menu.addAction(QString("Choose from %1…").arg(to.parent), this, [this, to, table, column, rowid, value] {
-            if (const auto key = pick(this, names_, to.parent, to.parent_column, value.toLongLong()))
-                editor_.set(table, rowid, column, *key);
-        });
-        if (value.isValid()) menu.addAction(QString("Go to %1 %2").arg(to.parent, value.toString()), this, [this, to, value] {
-            load_table(to.parent, DbManager::quoted(to.parent_column) + " = " + std::to_string(value.toLongLong()),
-                       QString("%1 = %2").arg(to.parent_column, value.toString()));
-        });
+        if (!to->list)
+            menu.addAction(QString("Choose from %1…").arg(to->parent), this, [this, to, table, column, rowid, value] {
+                if (const auto key = pick(this, names_, to->parent, to->parent_column, value.toLongLong()))
+                    editor_.set(table, rowid, column, *key);
+            });
+        auto go = [&](const char* parent, const char* key, const QString& what, const QString& numbers) {
+            menu.addAction(QString("Go to %1 %2").arg(parent, what), this, [this, parent, key, numbers] {
+                load_table(parent, DbManager::quoted(key) + " IN (" + numbers.toStdString() + ")", QString(numbers.contains(',') ? "%1 is one of %2" : "%1 = %2").arg(key, numbers));
+            });
+        };
+        if (to->list) {
+            QStringList numbers;
+            for (qlonglong n : numbers_in(value)) numbers << QString::number(n);
+            const QString what = numbers.size() == 1 ? numbers.front() : QString("(%1)").arg(numbers.size());
+            if (!numbers.isEmpty()) {
+                go(to->parent, to->parent_column, what, numbers.join(", "));
+                if (to->also) go(to->also, to->also_column, what, numbers.join(", "));
+            }
+        } else if (value.isValid()) {
+            const QString number = QString::number(value.toLongLong());
+            const bool other = to->also && !db_.first("SELECT 1 FROM " + DbManager::quoted(to->parent) + " WHERE " + DbManager::quoted(to->parent_column) + "=" + number.toStdString() + " LIMIT 1;").isValid();
+            go(other ? to->also : to->parent, other ? to->also_column : to->parent_column, value.toString(), number);
+        }
         if (names_icon(table, column)) {
             menu.addAction("New picture…", this, [this, table, rowid, column] { ask_new_icon(this, editor_, table, rowid, column); });
             menu.addAction("Save as PNG…", this, [this, table, rowid, column] { save_icon(this, editor_, table, rowid, column); });
@@ -269,6 +294,27 @@ void TableViewPanel::context_menu(const QPoint& pos) {
             });
         }
     }
+    auto key_of = [&](const std::string& key) { return cell_of(key).toLongLong(); };
+    for (const ConditionalRelation& r : conditional_relations()) {
+        const bool other = r.also && table == r.also;
+        if (table != r.parent && !other) continue;
+        const char* key = other ? r.also_column : r.parent_column;
+        const qlonglong number = key_of(key);
+        const auto rows = rows_naming(db_, r, table, number);
+        if (rows.empty()) continue;
+        QStringList kinds, ids;
+        for (int k : r.is) kinds << QString::number(k);
+        for (qlonglong row : rows) ids << QString::number(row);
+        uses->addAction(QString("%1.%2 (%3), %4 %5").arg(r.table, r.column).arg(rows.size()).arg(r.by, kinds.join(", ")), this, [this, r, ids, number] {
+            load_table(r.table, "rowid IN (" + ids.join(",").toStdString() + ")", QString("%1 names %2").arg(r.column).arg(number));
+        });
+    }
+    for (const ValueList& v : value_lists()) {
+        if (table != v.list || !db_.has_table(v.table)) continue;
+        const std::string where = DbManager::quoted(v.column) + " = " + std::to_string(key_of(v.key));
+        const int count = db_.first("SELECT COUNT(*) FROM " + DbManager::quoted(v.table) + " WHERE " + where + ";").toInt();
+        if (count) uses->addAction(QString("%1.%2 (%3)").arg(v.table, v.column).arg(count), this, [this, v, where] { load_table(v.table, where, QString::fromStdString(where)); });
+    }
     uses->setEnabled(!uses->isEmpty());
     if (!shown_where_.empty()) menu.addAction("Show all rows", this, [this] { load_table(model_->current_table()); });
     menu.addSeparator();
@@ -277,7 +323,6 @@ void TableViewPanel::context_menu(const QPoint& pos) {
     null_action->setEnabled(value.isValid() && (model_->flags(at) & Qt::ItemIsEditable));
     menu.addAction("Duplicate rows", this, &TableViewPanel::duplicate_rows);
     menu.addAction("Delete rows", this, &TableViewPanel::delete_rows);
-    menu.exec(table_view_->viewport()->mapToGlobal(pos));
 }
 
 } // namespace resource_manager

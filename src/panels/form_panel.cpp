@@ -28,28 +28,28 @@ namespace resource_manager {
 
 const std::vector<TaskType>& task_types() {
     static const std::vector<TaskType> list = {
-        {0, "Smash", "Objects", "Objects", nullptr, "What", "Or any of", "How many", ""},
-        {1, "Done by a script", "Objects", "Objects", nullptr, "Object", "Or any of", "How many", ""},
-        {2, "Quick Build or finish an activity", "Objects", "Objects", nullptr, "What", "Or any of", "How many times", ""},
-        {3, "Find collectibles", "Objects", "Objects", nullptr, "What", "Or any of", "How many", ""},
-        {4, "Go and talk to", "Objects", nullptr, nullptr, "Whom", "", "Count", ""},
-        {5, "Use an emote", "Objects", nullptr, "Emotes", "For whom", "", "Count", "Any of these emotes"},
-        {9, "Use an item", "Objects", nullptr, nullptr, "Item", "", "How many", ""},
-        {10, "Use a skill", "Objects", "Objects", "SkillBehavior", "On what", "Or any of", "How many times", "Any of these skills"},
-        {11, "Get an item", "Objects", "Objects", "", "Item", "Or any of", "How many", "Flags"},
-        {12, "Discover a place", nullptr, "", nullptr, "", "Name of the place in the zone", "Count", ""},
-        {14, "Score in an activity", "Activities", "", nullptr, "Activity", "What counts", "At least (below 0: at most)", ""},
-        {15, "Talk to (no mission of its own)", "Objects", "Objects", nullptr, "Whom", "Or any of", "How many", ""},
-        {16, "Complete missions", "Missions", "Missions", nullptr, "Mission", "Or any of", "How many", ""},
-        {17, "Earn reputation", nullptr, nullptr, nullptr, "", "", "How much", ""},
-        {21, "Collect power-ups", "SkillBehavior", "SkillBehavior", nullptr, "Skill of the power-up", "Or any of", "How much", ""},
-        {22, "Tame a pet", "Objects", "Objects", "", "Pet", "Or any of", "How many", "Kind of pet task"},
-        {23, "Race", "ZoneTable", "", "", "Track", "Tracks or missions", "Goal", "Kind of race task"},
-        {24, "Set a player flag", nullptr, "", nullptr, "", "Any of these flags", "How many", ""},
-        {25, "Place models on a property", nullptr, nullptr, nullptr, "", "", "How many", ""},
-        {27, "Add behaviors to models", nullptr, nullptr, nullptr, "", "", "How many", ""},
-        {30, "Visit properties", "ZoneTable", "ZoneTable", nullptr, "Zone", "Or any of", "How many", ""},
-        {32, "Donate", "Objects", nullptr, "", "To what", "", "How many", "Setting"},
+        {0, "Smash", "What", "Or any of", "How many", ""},
+        {1, "Done by a script", "Object", "Or any of", "How many", ""},
+        {2, "Quick Build or finish an activity", "Activity", "Or any of", "How many times", ""},
+        {3, "Find collectibles", "What", "Or any of", "How many", ""},
+        {4, "Go and talk to", "Whom", "", "Count", ""},
+        {5, "Use an emote", "For whom", "", "Count", "Any of these emotes"},
+        {9, "Use an item", "Item", "", "How many", ""},
+        {10, "Use a skill", "On what", "Or any of", "How many times", "Any of these skills"},
+        {11, "Get an item", "Item", "Or any of", "How many", "Flags"},
+        {12, "Discover a place", "", "Name of the place in the zone", "Count", ""},
+        {14, "Score in an activity", "Activity", "What counts", "At least (below 0: at most)", ""},
+        {15, "Talk to (no mission of its own)", "Whom", "Or any of", "How many", ""},
+        {16, "Complete missions", "Mission", "Or any of", "How many", ""},
+        {17, "Earn reputation", "", "", "How much", ""},
+        {21, "Collect power-ups", "Skill of the power-up", "Or any of", "How much", ""},
+        {22, "Tame a pet", "Pet", "Or any of", "How many", "Kind of pet task"},
+        {23, "Race", "Track", "Tracks or missions", "Goal", "Kind of race task"},
+        {24, "Set a player flag", "", "Any of these flags", "How many", ""},
+        {25, "Place models on a property", "", "", "How many", ""},
+        {27, "Add behaviors to models", "", "", "How many", ""},
+        {30, "Visit properties", "Zone", "Or any of", "How many", ""},
+        {32, "Donate", "To what", "", "How many", "Setting"},
     };
     return list;
 }
@@ -137,11 +137,13 @@ std::string FormPanel::layout_of_rows() const {
         for (const char* table : {"Missions", "MissionText", "MissionTasks"}) list(table, "id", key_);
         list("MissionNPCComponent", "missionID", key_);
         // A task's fields depend on its type
-        db_.query("SELECT taskType, uid FROM MissionTasks WHERE id=? ORDER BY rowid;", [&](sqlite3_stmt* s) {
+        db_.query("SELECT taskType, uid, taskParam1 FROM MissionTasks WHERE id=? ORDER BY rowid;", [&](sqlite3_stmt* s) {
             out += "t" + std::to_string(sqlite3_column_int(s, 0)) + "u" + std::to_string(sqlite3_column_int(s, 1));
+            if (sqlite3_column_int(s, 0) == 23) out += "p" + db_.value(s, 2).toString().toStdString();  // the kind of race task
         }, {key_});
-        db_.query("SELECT r.id FROM MissionNPCComponent n JOIN ComponentsRegistry r ON r.component_id=n.id AND r.component_type=73 WHERE n.missionID=?;",
-                  [&](sqlite3_stmt* s) { out += "n" + std::to_string(sqlite3_column_int(s, 0)); }, {key_});
+        if (db_.has_table("MissionNPCComponent"))  // not in versions before 1.2
+            db_.query("SELECT r.id FROM MissionNPCComponent n JOIN ComponentsRegistry r ON r.component_id=n.id AND r.component_type=73 WHERE n.missionID=?;",
+                      [&](sqlite3_stmt* s) { out += "n" + std::to_string(sqlite3_column_int(s, 0)); }, {key_});
     } else if (kind_ == "PropertyTemplate") {
         list("PropertyTemplate", "id", key_);
         out += "z" + db_.first("SELECT mapID FROM PropertyTemplate WHERE id=? LIMIT 1;", {key_}).toString().toStdString();
@@ -378,7 +380,7 @@ QWidget* FormPanel::icon(const Place& p) {
     return row_of({picture, right});
 }
 
-QWidget* FormPanel::id_list(const Place& p, const std::string& table) {
+QWidget* FormPanel::id_list(const Place& p, const std::string& table, const std::string& also) {
     auto* edit = line(p, "Numbers with commas between them");
     auto* names = new QLabel;
     names->setWordWrap(true);
@@ -389,7 +391,9 @@ QWidget* FormPanel::id_list(const Place& p, const std::string& table) {
         const QString text = stored(p).toString();
         for (auto it = number.globalMatch(text); it.hasNext() && out.size() < 12;) {
             const qlonglong id = it.next().captured().toLongLong();
-            if (id > 0) out << QString("%1 %2").arg(id).arg(names_.name(table, id));
+            if (id <= 0) continue;
+            const QString name = names_.name(table, id);
+            out << QString("%1 %2").arg(id).arg(name.isEmpty() && !also.empty() ? names_.name(also, id) : name);
         }
         if (out.size() == 12) out << "…";
         names->setText(out.join("  ·  "));
@@ -517,7 +521,7 @@ void FormPanel::build_mission() {
         static_cast<QHBoxLayout*>(line->layout())->setStretch(0, 1);
         add(form, "In the list of", line);
     }
-    form->addRow("", button("Add an NPC…", [this] {
+    if (db_.has_table("MissionNPCComponent")) form->addRow("", button("Add an NPC…", [this] {
         if (const auto id = pick(this, names_, "Objects", "id")) add_giver(*id);
     }));
 
@@ -535,23 +539,15 @@ void FormPanel::build_mission() {
         add(form, "Do what", row_of({choice(part("taskType"), types), button("Delete task", [this, task] { editor_.remove("MissionTasks", {task}); })}));
         const qlonglong uid = stored(part("uid")).toLongLong();
         add(form, "Text", text(phrase_kind("MissionTasks", "description"), uid));
-        auto key_of = [](const std::string& table) {
-            for (const Relation& r : relations())
-                if (table == r.parent) return std::string(r.parent_column);
-            return std::string("id");
+        const RowValues cells = db_.row("MissionTasks", task);
+        auto field = [&](const char* column, const char* label) {
+            if (t && !*label) return;  // this kind of task does not use it
+            const ConditionalRelation* to = conditional_relation_of("MissionTasks", column, cells_of(cells));
+            add(form, t ? label : column, !to ? line(part(column)) : to->list ? id_list(part(column), to->parent, to->also ? to->also : "") : reference(part(column), to->parent, to->parent_column));
         };
-        if (!t || t->target) {
-            if (t && *t->target) add(form, t->target_label, reference(part("target"), t->target, key_of(t->target)));
-            else add(form, t ? t->target_label : "target", line(part("target")));
-        }
-        if (!t || t->group) {
-            if (t && *t->group) add(form, t->group_label, id_list(part("targetGroup"), t->group));
-            else add(form, t ? t->group_label : "targetGroup", line(part("targetGroup")));
-        }
-        if (!t || t->param) {
-            if (t && *t->param) add(form, t->param_label, id_list(part("taskParam1"), t->param));
-            else add(form, t ? t->param_label : "taskParam1", line(part("taskParam1")));
-        }
+        field("target", t ? t->target_label : "");
+        field("targetGroup", t ? t->group_label : "");
+        field("taskParam1", t ? t->param_label : "");
         add(form, t ? t->count_label : "targetValue", line(part("targetValue")));
         add(form, "Icon", icon(part("IconID")));
         add(form, "Large icon", icon(part("largeTaskIconID")));
@@ -642,8 +638,8 @@ void FormPanel::build_item() {
     shared(form, item);
     Choices types;
     if (db_.has_table("mapItemTypes"))
-        db_.query("SELECT id, description FROM mapItemTypes ORDER BY id;",
-                  [&](sqlite3_stmt* s) { types.emplace_back(db_.value(s, 0), db_.value(s, 1).toString()); });
+        db_.query("SELECT id FROM mapItemTypes ORDER BY id;", [&](sqlite3_stmt* s) { types.emplace_back(db_.value(s, 0), QString()); });
+    for (auto& [value, name] : types) name = names_.kind("ItemComponent", "itemType", value);
     add(form, "Type", choice(at("itemType"), types));
     add(form, "Worn on", suggestions(at("equipLocation")));
     add(form, "Rarity", choice(at("rarity"), {{1, "1"}, {2, "2"}, {3, "3"}, {4, "4"}, {5, "5"}}));
@@ -869,7 +865,7 @@ QWidget* FormPanel::faction(const Place& p) {
     if (db_.has_table("Factions"))
         db_.query("SELECT DISTINCT faction FROM Factions ORDER BY faction;", [&](sqlite3_stmt* s) {
             const int id = sqlite3_column_int(s, 0);
-            box->addItem(QString("%1  %2").arg(id).arg(faction_name(id)), id);
+            box->addItem(QString("%1  %2").arg(id).arg(names_.name("Factions", id)), id);
         });
     auto* against = new QLabel;
     against->setWordWrap(true);
@@ -890,7 +886,7 @@ QWidget* FormPanel::faction(const Place& p) {
         QStringList enemies;
         for (const QString& mine : now.toString().split(',', Qt::SkipEmptyParts))
             for (const QString& other : db_.first("SELECT enemyList FROM Factions WHERE faction=? LIMIT 1;", {mine.toInt()}).toString().split(',', Qt::SkipEmptyParts)) {
-                const QString name = faction_name(other.toInt()), shown = name.isEmpty() ? other.trimmed() : name;
+                const QString name = names_.name("Factions", other.toInt()), shown = name.isEmpty() ? other.trimmed() : name;
                 if (!enemies.contains(shown)) enemies << shown;
             }
         against->setText(enemies.isEmpty() ? "" : "Attacks: " + enemies.join(", "));

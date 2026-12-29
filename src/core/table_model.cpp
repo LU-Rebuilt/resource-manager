@@ -66,7 +66,12 @@ QVariant TableModel::data(const QModelIndex& index, int role) const {
         case Qt::EditRole: return DbManager::display(v);
         case Qt::ForegroundRole: return v.isValid() ? QVariant() : QVariant(QColor(Qt::gray));
         case Qt::ToolTipRole: {
-            QString meaning = names_.meaning(table_, columns_[index.column()].name, v);
+            const Cell cell = [&](const std::string& column) {
+                for (size_t i = 0; i < columns_.size(); ++i)
+                    if (columns_[i].name == column) return rows_[index.row()].cells[i];
+                return QVariant();
+            };
+            QString meaning = names_.meaning(table_, columns_[index.column()].name, v, cell);
             if (meaning.isEmpty()) meaning = value_meaning(table_, columns_[index.column()].name, v);
             return meaning.isEmpty() ? QVariant() : QVariant(meaning);
         }

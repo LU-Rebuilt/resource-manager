@@ -33,17 +33,18 @@ int BrokenReferences::fresh() const { return static_cast<int>(std::count_if(rows
 
 std::vector<BrokenReferences> broken_references(DbManager& db, DbManager* old) {
     std::vector<BrokenReferences> out;
-    auto look = [&](const QString& title, const std::string& table, const std::string& sql) {
+    using Rows = std::vector<BrokenReferences::Row>;
+    auto compared = [&](const QString& title, const std::string& table, const std::function<Rows(DbManager&)>& read) {
         BrokenReferences found{title, table, {}};
         try {
-            db.query(sql, [&](sqlite3_stmt* s) { found.rows.push_back({sqlite3_column_int64(s, 0), db.value(s, 1), db.value(s, 2), false}); });
+            found.rows = read(db);
         } catch (const DbError&) { return; }  // a version without that table or column
         if (found.rows.empty()) return;
         if (old) {
             std::map<QString, int> before;
             const auto name = [](const QVariant& value, const QVariant& first) { return DbManager::display(value) + QChar(0x1f) + DbManager::display(first); };
             try {
-                old->query(sql, [&](sqlite3_stmt* s) { ++before[name(old->value(s, 1), old->value(s, 2))]; });
+                for (const auto& r : read(*old)) ++before[name(r.value, r.first)];
             } catch (const DbError&) {}
             for (auto& r : found.rows) {
                 const auto it = before.find(name(r.value, r.first));
@@ -52,22 +53,62 @@ std::vector<BrokenReferences> broken_references(DbManager& db, DbManager* old) {
         }
         out.push_back(std::move(found));
     };
+    auto look = [&](const QString& title, const std::string& table, const std::string& sql) {
+        compared(title, table, [&](DbManager& from) {
+            Rows rows;
+            from.query(sql, [&](sqlite3_stmt* s) { rows.push_back({sqlite3_column_int64(s, 0), from.value(s, 1), from.value(s, 2), false}); });
+            return rows;
+        });
+    };
     for (const Relation& r : relations()) {
-        const std::string column = DbManager::quoted(r.column);
+        const std::string column = DbManager::quoted(r.table, r.column), parent = DbManager::quoted(r.parent, r.parent_column);
         const auto names = db.column_names(r.table);
         if (names.empty()) continue;
         // 0 and -1 stand for "none" in many columns.
         look(QString("%1.%2 → %3 that is not there").arg(r.table, r.column, r.parent), r.table,
              "SELECT rowid, " + column + ", " + DbManager::quoted(names.front()) + " FROM " + DbManager::quoted(r.table) + " WHERE " +
-             column + " NOT IN (0, -1) AND " + column + " NOT IN (SELECT " + DbManager::quoted(r.parent_column) + " FROM " +
-             DbManager::quoted(r.parent) + " WHERE " + DbManager::quoted(r.parent_column) + " IS NOT NULL);");
+             column + " NOT IN (0, -1) AND " + column + " NOT IN (SELECT " + parent + " FROM " + DbManager::quoted(r.parent) + " WHERE " + parent + " IS NOT NULL);");
     }
     for (const ComponentType& c : component_types()) {
         if (!*c.table) continue;
         look(QString("Component %1 (%2) → %3 that is not there").arg(c.type).arg(c.name, c.table), "ComponentsRegistry",
              "SELECT rowid, component_id, id FROM ComponentsRegistry WHERE component_type=" + std::to_string(c.type) +
-             " AND component_id > 0 AND component_id NOT IN (SELECT " + DbManager::quoted(c.key) + " FROM " + DbManager::quoted(c.table) +
-             " WHERE " + DbManager::quoted(c.key) + " IS NOT NULL);");
+             " AND component_id > 0 AND component_id NOT IN (SELECT " + DbManager::quoted(c.table, c.key) + " FROM " + DbManager::quoted(c.table) +
+             " WHERE " + DbManager::quoted(c.table, c.key) + " IS NOT NULL);");
+    }
+    std::map<std::pair<DbManager*, std::string>, std::set<qlonglong>> known;
+    auto numbers = [&](DbManager& from, const std::string& table, const std::string& column) -> const std::set<qlonglong>& {
+        auto [it, fresh] = known.try_emplace({&from, table});
+        if (fresh) from.query("SELECT DISTINCT " + DbManager::quoted(table, column) + " FROM " + DbManager::quoted(table) + ";", [&](sqlite3_stmt* s) { it->second.insert(sqlite3_column_int64(s, 0)); });
+        return it->second;
+    };
+    for (const ConditionalRelation& r : conditional_relations()) {
+        const auto names = db.column_names(r.table);
+        if (names.empty() || !r.proved || !db.has_table(r.parent)) continue;
+        auto values = [](const std::vector<int>& all) {
+            QStringList text;
+            for (int v : all) text << QString::number(v);
+            return text.join(", ");
+        };
+        const QString when = QString("%1 %2").arg(r.by, values(r.is)) + (r.by2 ? QString(", %1 %2").arg(r.by2, values(r.is2)) : QString());
+        // Of a list only the numbers that are not there, so that it is not new when others change
+        compared(QString("%1.%2 → %3 that is not there (%4)").arg(r.table, r.column, r.also ? QString("%1 or %2").arg(r.parent, r.also) : QString(r.parent), when), r.table, [&](DbManager& from) {
+            Rows rows;
+            const auto& there = numbers(from, r.parent, r.parent_column);
+            const std::set<qlonglong> none, &also = r.also ? numbers(from, r.also, r.also_column) : none;
+            const std::string column = DbManager::quoted(r.table, r.column);
+            from.query("SELECT rowid, " + column + ", " + DbManager::quoted(names.front()) + ", " + DbManager::quoted(r.table, r.by) + ", " + (r.by2 ? DbManager::quoted(r.table, r.by2) : "NULL") +
+                           " FROM " + DbManager::quoted(r.table) + " WHERE " + column + " IS NOT NULL;",
+                       [&](sqlite3_stmt* s) {
+                           if (!applies(r, [&](const std::string& c) { return from.value(s, c == r.by ? 3 : 4); })) return;
+                           const QVariant value = from.value(s, 1);
+                           QStringList missing;
+                           for (qlonglong n : r.list ? numbers_in(value) : std::vector<qlonglong>{value.toLongLong()})
+                               if (n > 0 && !there.contains(n) && !also.contains(n)) missing << QString::number(n);
+                           if (!missing.isEmpty()) rows.push_back({sqlite3_column_int64(s, 0), r.list ? QVariant(missing.join(", ")) : value, from.value(s, 2), false});
+                       });
+            return rows;
+        });
     }
     return out;
 }

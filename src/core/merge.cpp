@@ -240,6 +240,8 @@ MergePlan plan_merge(DbManager& mine, const std::string& base_path, const std::v
     for (size_t i = 0; i < sources.size(); ++i) {
         others.push_back(opened(sources[i].path));
         numbers.emplace_back(new_ones, static_cast<int>(i));
+        numbers.back().look_up(mine);
+        numbers.back().look_up(*others.back());
     }
 
     std::map<std::string, std::vector<std::string>> columns_of;

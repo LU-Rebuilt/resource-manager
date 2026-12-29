@@ -8,6 +8,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMenu>
 #include <QTableView>
 #include <QWidget>
 
@@ -28,6 +29,8 @@ public:
     std::vector<BulkDialog::Column> bulk_columns() const;
     TableModel* model() const { return model_; }
     QTableView* view() const { return table_view_; }
+    // What a right-click on a cell offers.
+    void fill_menu(QMenu& menu, const QModelIndex& at);
 
 public slots:
     void add_row();

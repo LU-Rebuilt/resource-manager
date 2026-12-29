@@ -198,7 +198,7 @@ void ReviewPanel::show_diffs(const QString& what) {
                 if (++rows > kShown) return;
                 QString name = names_.name(d.table, values.front().second.toLongLong());
                 for (const auto& [column, value] : values)
-                    if (name.isEmpty()) name = names_.meaning(d.table, column, value);
+                    if (name.isEmpty()) name = names_.meaning(d.table, column, value, cells_of(values));
                 auto* row = new QTreeWidgetItem(table, {QString("%1: %2 %3  %4").arg(what, QString::fromStdString(values.front().first), shown(values.front().second), name)});
                 for (const auto& [name, value] : values) {
                     if (!value.isValid()) continue;

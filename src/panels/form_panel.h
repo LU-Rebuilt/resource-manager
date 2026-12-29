@@ -13,13 +13,12 @@
 
 namespace resource_manager {
 
-// MissionTasks.taskType, by what the tasks of 1.10.64 say and what their columns hold.
+// MissionTasks.taskType, by what the tasks of 1.10.64 say. What the columns refer to is in
+// conditional_relations().
 struct TaskType {
     int type;
     const char* name;
-    // What the columns hold: a table, "" = a number or text, nullptr = not used
-    const char *target, *group, *param;
-    const char *target_label, *group_label, *count_label, *param_label;
+    const char *target_label, *group_label, *count_label, *param_label;  // "": not used
 };
 const std::vector<TaskType>& task_types();
 
@@ -98,7 +97,7 @@ private:
     QWidget* suggestions(const Place& p);  // text, with the values other rows have
     QWidget* reference(const Place& p, const std::string& table, const std::string& key);
     QWidget* icon(const Place& p);  // a reference to Icons, with its picture
-    QWidget* id_list(const Place& p, const std::string& table);  // "1, 2, 3" with their names
+    QWidget* id_list(const Place& p, const std::string& table, const std::string& also = {});  // "1, 2, 3" with their names
     QWidget* text(const PhraseKind& kind, qlonglong key);
     QWidget* button(const QString& text, std::function<void()> action);
     QWidget* row_of(std::initializer_list<QWidget*> widgets);

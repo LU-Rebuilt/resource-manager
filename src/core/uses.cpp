@@ -15,6 +15,7 @@ std::vector<Use> uses_of(DbManager& db, Names& names, const std::string& parent,
     // What gets another number when the thing does, names it
     Numbers other;
     other.set(parent, number, -number);
+    other.look_up(db);
     std::map<std::string, std::vector<std::string>> columns;
     for (const auto& t : db.table_names())
         if (!t.starts_with("_") && !t.starts_with("sqlite_")) columns[t] = db.column_names(t);

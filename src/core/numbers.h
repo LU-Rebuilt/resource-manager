@@ -39,6 +39,8 @@ public:
     const qlonglong* find(const std::string& table, qlonglong number) const;
     void set(const std::string& table, qlonglong from, qlonglong to) { to_[table][from] = to; }
     const std::map<std::string, std::map<qlonglong, qlonglong>>& all() const { return to_; }
+    // Some lists name things of two tables, first of all those of one: reads which that one has
+    void look_up(DbManager& db);
 
     // One row of a table, with every number that changed
     void change(const std::string& table, const std::vector<std::string>& columns, std::vector<QVariant>& row) const;
@@ -47,9 +49,10 @@ public:
 
 private:
     void one(const std::string& table, QVariant& value) const;
-    void list(const std::string& table, QVariant& value) const;
+    void list(const std::string& table, QVariant& value, const char* also = nullptr) const;  // also: the table of numbers that `table` does not have
     void firsts(const std::string& table, QVariant& value, int every) const;  // of the parts between commas
     std::map<std::string, std::map<qlonglong, qlonglong>> to_;
+    std::map<std::string, std::set<qlonglong>> there_;
 };
 
 } // namespace resource_manager

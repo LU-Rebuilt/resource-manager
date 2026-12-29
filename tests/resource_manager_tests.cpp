@@ -57,8 +57,10 @@
 #include <QComboBox>
 #include <QElapsedTimer>
 #include <QLabel>
+#include <QMenu>
 #include <QMouseEvent>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QSpinBox>
 #include <QTabWidget>
@@ -1397,6 +1399,277 @@ static void test_relations() {
     CHECK(!patcher.apply_patch("bad").success);
     CHECK(one(db, "SELECT count(*) FROM sqlite_master WHERE name='half'") == "0");
     CHECK(one(db, "PRAGMA foreign_keys") == "1");
+}
+
+// Columns that refer to one table or another, depending on a second column
+static void test_conditional_relations() {
+    QTemporaryDir dir;
+    const std::string path = dir.filePath("a.sqlite").toStdString(), before = dir.filePath("before.sqlite").toStdString();
+    DbManager db;
+    db.open(path);
+    db.exec("CREATE TABLE Objects (id INT32, name TEXT4, displayName TEXT4); INSERT INTO Objects VALUES (1,'One',''),(2,'Two',''),(3,'Three',''),(50,'Fifty',''),(60,'Sixty','');"
+            "CREATE TABLE Activities (ActivityID INT32, instanceMapID INT32); INSERT INTO Activities VALUES (1,0),(2,0),(60,0);"
+            "CREATE TABLE Missions (id INT32, defined_type TEXT4); INSERT INTO Missions VALUES (3,'a'),(4,'b'),(50,'c');"
+            "CREATE TABLE ZoneTable (zoneID INT32, zoneName TEXT4); INSERT INTO ZoneTable VALUES (1000,'z');"
+            "CREATE TABLE SkillBehavior (skillID INT32, behaviorID INT32); INSERT INTO SkillBehavior VALUES (3,0),(7,0);"
+            "CREATE TABLE Emotes (id INT32, animationName TEXT4); INSERT INTO Emotes VALUES (3,'wave');"
+            "CREATE TABLE MissionTasks (id INT32, taskType INT32, target INT32, targetGroup TEXT4, targetValue INT32, taskParam1 TEXT4, uid INT32);"
+            "CREATE TABLE Preconditions (id INT32, type INT32, targetLOT TEXT4, targetGroup TEXT4, targetCount INT32);"
+            "CREATE TABLE Rewards (id INT32, LevelID INT32, MissionID INT32, RewardType INT32, value INT32, count INT32);"
+            "CREATE TABLE DeletionRestrictions (id INT32, restricted BOOL, ids TEXT4, checkType INT32);"
+            "CREATE TABLE MissionNPCComponent (id INT32, missionID INT32); CREATE TABLE ComponentsRegistry (id INT32, component_type INT32, component_id INT32); CREATE TABLE MissionText (id INT32);");
+    auto cells = [](RowValues row) { return [row](const std::string& c) { return cells_of(row)(c); }; };
+    // One line for each rule: with the values of its columns the cell refers to the parent, and by no
+    // other value of them, NULL or unknown
+    std::set<std::string> rules;
+    for (const ConditionalRelation& r : conditional_relations()) {
+        CHECK(!r.is.empty() && (r.by2 == nullptr) == r.is2.empty() && (r.also == nullptr) == (r.also_column == nullptr));
+        CHECK(parents().contains({r.parent, r.parent_column}) && (!r.also || parents().contains({r.also, r.also_column})));
+        CHECK(!relation_of(r.table, r.column) && help_of(r.table, r.column) && help_of(r.table, r.by) && help_of(r.parent, r.parent_column));
+        for (int by : r.is)
+            for (int by2 : r.by2 ? r.is2 : std::vector<int>{0}) {
+                RowValues row{{r.by, by}};
+                if (r.by2) row.emplace_back(r.by2, QString::number(by2));
+                const auto* found = conditional_relation_of(r.table, r.column, cells(row));
+                CHECK(found == &r);  // no two rules for one row
+                const auto to = target_of(r.table, r.column, cells(row));
+                CHECK(to.has_value() == r.proved && (!to || (std::string(to->parent) == r.parent && to->list == r.list)));
+                rules.insert(QString("%1.%2 %3/%4 %5").arg(r.table, r.column).arg(by).arg(by2).arg(r.parent).toStdString());
+            }
+        CHECK(!conditional_relation_of(r.table, r.column, cells({{r.by, 9999}})) && !conditional_relation_of(r.table, r.column, cells({{r.by, QVariant()}})) && !conditional_relation_of(r.table, r.column, {}));
+    }
+    for (const char* rule : {"MissionTasks.target 0/0 Objects", "MissionTasks.target 2/0 Activities", "MissionTasks.target 14/0 Activities", "MissionTasks.target 16/0 Missions", "MissionTasks.target 21/0 SkillBehavior",
+                             "MissionTasks.target 23/0 ZoneTable", "MissionTasks.target 30/0 ZoneTable", "MissionTasks.targetGroup 2/0 Activities", "MissionTasks.targetGroup 16/0 Missions", "MissionTasks.targetGroup 23/5 Missions",
+                             "MissionTasks.targetGroup 23/12 ZoneTable", "MissionTasks.targetGroup 23/17 Objects", "MissionTasks.taskParam1 5/0 Emotes", "MissionTasks.taskParam1 10/0 SkillBehavior", "Preconditions.targetLOT 2/0 Objects",
+                             "Preconditions.targetLOT 7/0 Missions", "Rewards.value 0/0 Objects", "DeletionRestrictions.ids 0/0 Objects"})
+        CHECK(rules.contains(rule));
+    // Flags, factions, levels, places and flags of a mission name nothing
+    for (int type : {8, 9, 12, 14, 15, 22, 23}) CHECK(!target_of("Preconditions", "targetLOT", cells({{"type", type}})));
+    for (int type : {12, 24, 25, 27, 32}) CHECK(!target_of("MissionTasks", "target", cells({{"taskType", type}})));
+    CHECK(!target_of("MissionTasks", "targetGroup", cells({{"taskType", 23}, {"taskParam1", "6"}})) && !target_of("MissionTasks", "targetGroup", cells({{"taskType", 14}})) && !target_of("Rewards", "value", cells({{"RewardType", 2}})));
+    CHECK(target_of("Objects", "id", {}) == std::nullopt && target_of("CurrencyIndex", "CurrencyIndex", {})->parent == std::string("CurrencyTable"));
+    // Parts of an object by their kind
+    CHECK(target_of("ComponentsRegistry", "component_id", cells({{"component_type", 24}}))->parent == std::string("Blueprints"));
+    CHECK(target_of("ComponentsRegistry", "component_id", cells({{"component_type", 61}}))->parent == std::string("ModularBuildComponent") && target_of("ComponentsRegistry", "component_id", cells({{"component_type", 12}}))->parent == std::string("ModularBuildComponent"));
+    CHECK(!target_of("ComponentsRegistry", "component_id", cells({{"component_type", 13}})) && !target_of("ComponentsRegistry", "component_id", {}));
+
+    // Numbers in a text: none below 1, none that belong to a word
+    CHECK(numbers_in("1,2 ; 3|4") == (std::vector<qlonglong>{1, 2, 3, 4}) && numbers_in("-1") == std::vector<qlonglong>{} && numbers_in("0,5,-3") == std::vector<qlonglong>{5});
+    CHECK(numbers_in("POI_AG_2,zone3 7b") == std::vector<qlonglong>{} && numbers_in(QVariant()).empty() && numbers_in(12) == std::vector<qlonglong>{12} && numbers_in(-1).empty() && numbers_in("").empty());
+
+    db.exec("INSERT INTO MissionTasks VALUES (3,2,1,'2,50,60',1,NULL,100),"  // an activity, two more, and an object
+            "(3,0,1,'2, 3',1,NULL,101),(3,16,4,'3',1,NULL,102),(3,23,1000,'3,50',1,'5',103),(3,23,1000,'1000',1,'10',104),(3,23,0,'1',1,'17',105),"
+            "(3,10,-1,'1',1,'3,7',106),(3,5,0,NULL,1,'3',107),(3,12,1,'POI_1',1,NULL,108),(3,24,0,'1,2,3',1,NULL,109),(3,14,60,'1',1,NULL,110),(3,14,50,'1',1,NULL,112);"
+            "INSERT INTO Preconditions VALUES (1,2,'1,3',NULL,1),(2,4,'3,4',NULL,1),(3,23,'1,3',NULL,1),(4,0,'-1',NULL,1);"
+            "INSERT INTO Rewards VALUES (1,2,NULL,0,2,1),(2,2,NULL,4,2,1); INSERT INTO DeletionRestrictions VALUES (1,1,'1,2',0),(2,1,'1,2',1);");
+    Names names(db);
+    auto says = [&](const char* table, const char* column, const std::string& where) {
+        const RowValues row = db.row(table, db.first(std::string("SELECT rowid FROM ") + table + " WHERE " + where + ";").toLongLong());
+        return names.meaning(table, column, cells_of(row)(column), cells_of(row));
+    };
+    CHECK(says("MissionTasks", "target", "uid=100") == "Activities 1" && says("MissionTasks", "target", "uid=101") == "Objects 1: One");
+    CHECK(says("MissionTasks", "targetGroup", "uid=100") == "Activities 2; Objects 50: Fifty; Activities 60");  // 60 is both
+    CHECK(says("MissionTasks", "targetGroup", "uid=101") == "Objects 2: Two; Objects 3: Three" && says("MissionTasks", "target", "uid=106").isEmpty() && says("MissionTasks", "target", "uid=108").isEmpty());
+    CHECK(says("MissionTasks", "targetGroup", "uid=103").startsWith("Missions 3") && says("MissionTasks", "targetGroup", "uid=104").startsWith("ZoneTable 1000") && says("MissionTasks", "targetGroup", "uid=105") == "Objects 1: One");
+    CHECK(says("Preconditions", "targetLOT", "id=1") == "Objects 1: One; Objects 3: Three" && says("Preconditions", "targetLOT", "id=3").isEmpty() && says("Preconditions", "targetLOT", "id=4").isEmpty());
+    CHECK(names.meaning("MissionTasks", "target", 1).isEmpty());  // without the row nobody knows
+
+    // Who names a thing
+    auto uids = [&](const char* parent, qlonglong n) {
+        std::set<int> out;
+        for (const ConditionalRelation& r : conditional_relations())
+            if (std::string(r.table) == "MissionTasks")
+                for (qlonglong rowid : rows_naming(db, r, parent, n)) out.insert(db.first("SELECT uid FROM MissionTasks WHERE rowid=?;", {rowid}).toInt());
+        return out;
+    };
+    CHECK(uids("Activities", 1) == std::set<int>{100} && uids("Activities", 60) == (std::set<int>{100, 110}) && uids("Objects", 60).empty() && uids("Objects", 50) == (std::set<int>{100, 112}));
+    CHECK(uids("Objects", 1) == (std::set<int>{101, 105, 106}) && uids("Missions", 3) == (std::set<int>{102, 103}) && uids("SkillBehavior", 7) == std::set<int>{106} && uids("Emotes", 3) == std::set<int>{107} && uids("Objects", 0).empty());
+    auto used = [&](const char* parent, qlonglong n) {
+        QStringList out;
+        for (const Use& u : uses_of(db, names, parent, n)) out << QString::fromStdString(u.table + "." + u.column) + (u.table == "MissionTasks" ? " " + db.first("SELECT uid FROM MissionTasks WHERE rowid=?;", {static_cast<qlonglong>(u.rowid)}).toString() : QString());
+        out.sort();
+        return out;
+    };
+    CHECK(used("Activities", 1) == QStringList{"MissionTasks.target 100"} && used("Objects", 60).isEmpty() && used("Objects", 50) == (QStringList{"MissionTasks.target 112", "MissionTasks.targetGroup 100"}));
+    CHECK(used("Objects", 2) == (QStringList{"DeletionRestrictions.ids", "MissionTasks.targetGroup 101", "Rewards.value"}));
+
+    // Another number changes what names the thing, and nothing else
+    auto renumbered = [&](const Numbers& numbers, const char* table, const std::string& where) {
+        const auto columns = db.column_names(table);
+        std::vector<QVariant> row;
+        for (const auto& [name, value] : db.row(table, db.first(std::string("SELECT rowid FROM ") + table + " WHERE " + where + ";").toLongLong())) row.push_back(value);
+        CHECK(row.size() == columns.size());
+        numbers.change(table, columns, row);
+        QStringList out;
+        for (const QVariant& v : row) out << v.toString();
+        return out.join("/");
+    };
+    Numbers objects, activities, missions;
+    for (int n : {1, 3, 50, 60}) objects.set("Objects", n, 900 + n);
+    objects.look_up(db);
+    activities.set("Activities", 1, 801);
+    activities.set("Activities", 60, 860);
+    activities.look_up(db);
+    missions.set("Missions", 3, 703);
+    CHECK(renumbered(objects, "MissionTasks", "uid=100") == "3/2/1/2,950,60/1//100" && renumbered(activities, "MissionTasks", "uid=100") == "3/2/801/2,50,860/1//100");
+    CHECK(renumbered(objects, "MissionTasks", "uid=101") == "3/0/901/2, 903/1//101" && renumbered(activities, "MissionTasks", "uid=101") == "3/0/1/2, 3/1//101");
+    CHECK(renumbered(objects, "MissionTasks", "uid=106") == "3/10/-1/901/1/3,7/106" && renumbered(objects, "MissionTasks", "uid=108") == "3/12/1/POI_1/1//108" && renumbered(objects, "MissionTasks", "uid=109") == "3/24/0/1,2,3/1//109");
+    CHECK(renumbered(objects, "MissionTasks", "uid=110") == "3/14/60/1/1//110" && renumbered(objects, "MissionTasks", "uid=112") == "3/14/950/1/1//112" && says("MissionTasks", "target", "uid=112") == "Objects 50: Fifty");
+    CHECK(renumbered(activities, "MissionTasks", "uid=110") == "3/14/860/1/1//110" && renumbered(missions, "MissionTasks", "uid=103") == "703/23/1000/703,50/1/5/103");
+    CHECK(renumbered(objects, "Preconditions", "id=1") == "1/2/901,903//1" && renumbered(missions, "Preconditions", "id=2") == "2/4/703,4//1" && renumbered(objects, "Preconditions", "id=4") == "4/0/-1//1");
+    CHECK(renumbered(missions, "Preconditions", "id=3") == "3/23/1,3//1" && renumbered(objects, "Preconditions", "id=3") == "3/23/1,3//1");  // player flags
+    CHECK(renumbered(objects, "DeletionRestrictions", "id=1") == "1/1/901,2/0" && renumbered(objects, "DeletionRestrictions", "id=2") == "2/1/1,2/1");
+    // One the forms and new numbers use, though the data does not prove it
+    db.exec("INSERT INTO MissionTasks VALUES (3,32,50,NULL,1,NULL,111);");
+    CHECK(renumbered(objects, "MissionTasks", "uid=111") == "3/32/950//1//111" && says("MissionTasks", "target", "uid=111").isEmpty());
+
+    // References that lead nowhere: only the missing numbers of a list, and only of rows it applies to
+    db.copy_to(before);
+    auto broken = [&](const std::string& old) {
+        QStringList out;
+        DbManager then;
+        if (!old.empty()) then.open(old, false);
+        for (const BrokenReferences& b : broken_references(db, old.empty() ? nullptr : &then))
+            for (const auto& r : b.rows) out << QString("%1: %2%3").arg(b.title.section(" → ", 0, 0), r.value.toString(), r.fresh ? " new" : "");
+        out.sort();
+        return out;
+    };
+    CHECK(broken({}).isEmpty());  // columns that a version lacks are no broken references
+    db.exec("INSERT INTO MissionTasks VALUES (3,2,50,'50,51,2,52',1,NULL,120),(3,12,77,'77',1,NULL,121),(3,0,-1,'0,-1',1,NULL,122),(3,23,0,'1,3',1,'4',123);"
+            "INSERT INTO Preconditions VALUES (5,23,'77',NULL,1),(6,7,'77',NULL,1); INSERT INTO Rewards VALUES (3,2,NULL,0,78,1),(4,2,NULL,5,78,1); INSERT INTO MissionTasks VALUES (3,32,78,NULL,1,NULL,124);");
+    CHECK(broken({}) == (QStringList{"MissionTasks.target: 50", "MissionTasks.targetGroup: 1", "MissionTasks.targetGroup: 51, 52", "Preconditions.targetLOT: 77", "Rewards.value: 78"}));
+    CHECK(broken(before) == broken({}).replaceInStrings(QRegularExpression("$"), " new"));
+    db.copy_to(before);
+    db.exec("UPDATE MissionTasks SET targetGroup='51,2,50,1,52' WHERE uid=120; UPDATE MissionTasks SET taskType=0 WHERE uid=121;");
+    CHECK(broken(before) == (QStringList{"MissionTasks.target: 50", "MissionTasks.target: 77 new", "MissionTasks.targetGroup: 1", "MissionTasks.targetGroup: 51, 52", "MissionTasks.targetGroup: 77 new", "Preconditions.targetLOT: 77", "Rewards.value: 78"}));
+
+    // The menus: go there, choose another, and who uses it
+    QUndoStack undo;
+    Editor editor(db, &undo);
+    TableViewPanel tables(editor, names);
+    auto offers = [&](const char* table, const std::string& where, const char* column) {
+        tables.load_table(table, where);
+        int c = 0;
+        while (c < tables.model()->columnCount() && tables.model()->column(c) != column) ++c;
+        QMenu menu;
+        tables.fill_menu(menu, tables.model()->index(0, c));
+        QStringList out;
+        for (const QAction* a : menu.actions()) {
+            if (a->menu()) for (const QAction* u : a->menu()->actions()) out << "used: " + u->text();
+            else out << a->text();
+        }
+        return out;
+    };
+    QStringList menu = offers("MissionTasks", "uid=101", "target");
+    CHECK(menu.contains("Go to Objects 1") && menu.contains("Choose from Objects…"));
+    menu = offers("MissionTasks", "uid=100", "target");
+    CHECK(menu.contains("Go to Activities 1") && !menu.contains("Go to Objects 1"));
+    menu = offers("MissionTasks", "uid=100", "targetGroup");
+    CHECK(menu.contains("Go to Activities (3)") && menu.contains("Go to Objects (3)") && menu.filter("Choose").isEmpty());
+    CHECK(offers("MissionTasks", "uid=108", "target").filter("Go to").isEmpty());
+    menu = offers("Activities", "ActivityID=60", "ActivityID");
+    CHECK(menu.contains("used: MissionTasks.target (1), taskType 14") && menu.contains("used: MissionTasks.targetGroup (1), taskType 2"));
+    CHECK(offers("Objects", "id=60", "id").filter("used: ").isEmpty() && offers("Objects", "id=50", "id").filter("used: ") == (QStringList{"used: MissionTasks.target (1), taskType 14", "used: MissionTasks.targetGroup (2), taskType 2"}) && offers("MissionTasks", "uid=112", "target").contains("Go to Objects 50"));
+    {
+        tables.load_table("Activities", "ActivityID=60");
+        QMenu go;
+        tables.fill_menu(go, tables.model()->index(0, 0));
+        for (QAction* a : go.actions())
+            if (a->menu()) a->menu()->actions().front()->trigger();
+        CHECK(tables.model()->current_table() == "MissionTasks" && tables.model()->rowCount() == 1);
+    }
+    // The tooltip knows the row
+    tables.load_table("MissionTasks", "uid=100");
+    CHECK(tables.model()->data(tables.model()->index(0, 2), Qt::ToolTipRole).toString().startsWith("Activities 1"));
+    RecordPanel record(editor, names);
+    record.show_record("Missions", 3);
+    const auto* tree = record.findChild<QTreeWidget*>("columns");
+    int lists = 0, targets = 0;
+    for (const QTreeWidgetItem* i : tree->findItems("targetGroup", Qt::MatchExactly | Qt::MatchRecursive, 0)) {
+        if (i->text(1) != "2,50,60") continue;
+        ++lists;
+        QMenu m;
+        record.fill_menu(m, i);
+        QStringList out;
+        for (const QAction* a : m.actions()) out << a->text();
+        CHECK(out.contains("Open Activities 2") && out.contains("Open Objects 50") && out.contains("Open Activities 60") && i->text(2).contains("Objects 50: Fifty"));
+    }
+    for (const QTreeWidgetItem* i : tree->findItems("target", Qt::MatchExactly | Qt::MatchRecursive, 0)) targets += i->text(2) == "Activities 1";
+    CHECK(lists == 1 && targets == 1);
+    auto fields = [&] {
+        std::map<QString, int> out;
+        for (const QLabel* l : record.form()->findChildren<QLabel*>()) ++out[l->text().remove('&')];
+        return out;
+    };
+    // A merge of one cell: the rest of the row is in the open database
+    MergePlan plan;
+    MergeItem cell;
+    cell.table = "MissionTasks";
+    cell.key = {{"uid", 100}};
+    cell.column = "target";
+    cell.has_mine = cell.conflict = true;
+    cell.mine = 1;
+    MergeOption theirs;
+    theirs.value = 2;
+    theirs.from = {0};
+    cell.options = {theirs};
+    plan.items = {cell};
+    ResolveDialog dialog(db, names, plan, {"a"}, false);
+    dialog.take(0, dialog.table()->columnCount() - 2);
+    const auto labels = dialog.findChildren<QLabel*>();
+    CHECK(plan.items[0].choice == 0 && std::any_of(labels.begin(), labels.end(), [](const QLabel* l) { return l->text().contains("Activities 2"); }));
+    // The fields of a task are named by its kind
+    CHECK(fields()["Activity"] == 4 && fields()["Track"] == 4 && fields()["Whom"] == 0);
+    // Versions before 1.2 have no table of who gives a mission
+    db.exec("DROP TABLE MissionNPCComponent;");
+    record.show_record("Missions", 4);
+    record.show_record("Missions", 3);
+    CHECK(fields()["Activity"] == 4);
+}
+
+// Lists the database itself has of what the values of a column stand for
+static void test_value_lists() {
+    DbManager db;
+    db.open(":memory:");
+    db.exec("CREATE TABLE ItemComponent (id INT32, itemType INT32); INSERT INTO ItemComponent VALUES (1,1),(2,23),(3,24),(4,NULL);"
+            "CREATE TABLE AICombatRoles (id INT32, preferredRole INT32); INSERT INTO AICombatRoles VALUES (1,1);"
+            "CREATE TABLE Preconditions (id INT32, type INT32, targetLOT TEXT4); INSERT INTO Preconditions VALUES (1,10,'0');"
+            "CREATE TABLE ComponentsRegistry (id INT32, component_type INT32, component_id INT32); INSERT INTO ComponentsRegistry VALUES (1,48,0),(1,2,0);");
+    Names names(db);
+    // Without a list: the words of the program
+    CHECK(names.kind("ItemComponent", "itemType", 1) == "brick" && names.kind("ItemComponent", "itemType", 23).startsWith("currency") && names.kind("ItemComponent", "itemType", QVariant()).isEmpty());
+    CHECK(names.component(48) == component_type(48)->name && names.component(9999).isEmpty() && names.kind("Preconditions", "type", 10) == value_meaning("Preconditions", "type", 10));
+    db.exec("CREATE TABLE mapItemTypes (id INT32, description TEXT4, equipLocation TEXT4); INSERT INTO mapItemTypes VALUES (1,'Brick',NULL),(23,'Currency',NULL);"
+            "CREATE TABLE AICombatRoleTypes (id INT32, name TEXT4); INSERT INTO AICombatRoleTypes VALUES (0,'melee'),(1,'ranged');"
+            "CREATE TABLE PreconditionTypes (id INT32, description TEXT4); INSERT INTO PreconditionTypes VALUES (10,'Inside a shape   ');"
+            "CREATE TABLE mapComponentType (id INT32, label TEXT4, \"table\" TEXT4); INSERT INTO mapComponentType VALUES (48,'Fast Build',NULL),(2,'Render','RenderComponent');");
+    // With one: its words first, then the program's where they say something else
+    CHECK(names.kind("Preconditions", "type", 10) == "Inside a shape (" + value_meaning("Preconditions", "type", 10) + ")");
+    CHECK(names.kind("ItemComponent", "itemType", 1) == "Brick" && names.kind("ItemComponent", "itemType", 23) == value_meaning("ItemComponent", "itemType", 23) && names.kind("ItemComponent", "itemType", 24) == "mount");
+    CHECK(names.component(48) == QString("Fast Build (%1)").arg(component_type(48)->name) && names.component(2) == "Render");
+    CHECK(names.meaning("AICombatRoles", "preferredRole", 0) == "melee" && names.meaning("ComponentsRegistry", "component_type", 2) == "Render");
+    for (const ValueList& v : value_lists()) {
+        CHECK(help_of(v.table, v.column) && help_of(v.table, v.column)->refers == QString("%1.%2").arg(v.list, v.key));
+        CHECK(!relation_of(v.table, v.column) && !parents().contains({v.list, v.key}));  // fixed kinds: never another number
+    }
+    CHECK(broken_references(db, nullptr).empty());  // a list may lack kinds
+    QUndoStack undo;
+    Editor editor(db, &undo);
+    TableViewPanel tables(editor, names);
+    tables.load_table("ItemComponent", "id=2");
+    QMenu menu;
+    tables.fill_menu(menu, tables.model()->index(0, 1));
+    QStringList out;
+    for (const QAction* a : menu.actions()) out << a->text();
+    CHECK(out.contains("Choose from mapItemTypes…") && out.contains("Go to mapItemTypes 23"));
+    CHECK(value_meaning("SurfaceType", "SurfaceType", 14).startsWith("terrain") && value_meaning("mapTextureResource", "SurfaceType", 14).startsWith("terrain"));
+    // The notes of older clients name the sets of coins and the factions
+    db.exec("CREATE TABLE CurrencyTable (currencyIndex INT32, npcminlevel INT32); INSERT INTO CurrencyTable VALUES (4,1),(5,1); CREATE TABLE CurrencyIndex (CurrencyIndex INT32, description TEXT4); INSERT INTO CurrencyIndex VALUES (4,'Boss    '),(6,'Gone');"
+            "CREATE TABLE Factions (faction INT32, description TEXT4); INSERT INTO Factions VALUES (4,'Our own words'),(1,NULL);");
+    CHECK(names.meaning("DestructibleComponent", "CurrencyIndex", 4) == "CurrencyTable 4: Boss" && names.meaning("DestructibleComponent", "CurrencyIndex", 5) == "CurrencyTable 5" && names.meaning("CurrencyIndex", "CurrencyIndex", 6).endsWith("not there"));
+    CHECK(names.name("Factions", 4) == "Our own words" && names.name("Factions", 1) == faction_name(1) && !names.name("Factions", 1).isEmpty());
+    const auto broken = broken_references(db, nullptr);
+    CHECK(broken.size() == 1 && broken[0].rows.size() == 1 && broken[0].rows[0].value.toInt() == 6);
 }
 
 // What the columns are: src/core/columns.json
@@ -3358,6 +3631,8 @@ int main(int argc, char** argv) {
     test_locale();
     test_encodings();
     test_relations();
+    test_conditional_relations();
+    test_value_lists();
     test_column_help();
     test_chances();
     test_missions();

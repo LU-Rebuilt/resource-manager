@@ -1,6 +1,16 @@
 #include "relations.h"
+#include "columns.h"
+
+#include <QRegularExpression>
+#include <QStringList>
+#include <algorithm>
+#include <set>
 
 namespace resource_manager {
+
+namespace {
+const QString kNotThere = ": not there";
+}
 
 const std::vector<Relation>& relations() {
     static const std::vector<Relation> list = {
@@ -84,6 +94,7 @@ const std::vector<Relation>& relations() {
         {"DestructibleComponent", "CurrencyIndex", "CurrencyTable", "currencyIndex"},
         {"ActivityRewards", "CurrencyIndex", "CurrencyTable", "currencyIndex"},
         {"SmashableChain", "currencyIndex", "CurrencyTable", "currencyIndex"},
+        {"CurrencyIndex", "CurrencyIndex", "CurrencyTable", "currencyIndex"},  // older clients: its name
         {"ActivityRewards", "objectTemplate", "Activities", "ActivityID"},
         {"ActivityText", "activityID", "Activities", "ActivityID"},
         {"RebuildComponent", "activityID", "Activities", "ActivityID"},
@@ -118,6 +129,124 @@ const Relation* relation_of(const std::string& table, const std::string& column)
     return nullptr;
 }
 
+// Each line was checked in every client from 0.179.12 to 1.10.64 by comparing the numbers, and by what
+// the tasks and conditions say in the game. Left out: what only a server's code tells, and columns
+// where no table fits (the target of taskType 12, 24, 25 and 27, conditions about flags, factions
+// and levels).
+const std::vector<ConditionalRelation>& conditional_relations() {
+    static const std::vector<ConditionalRelation> list = {
+        // 7, 13 and 29 occur in other versions only
+        {"MissionTasks", "target", "taskType", {0, 1, 3, 4, 5, 7, 9, 10, 11, 13, 15, 22}, "Objects", "id"},
+        {"MissionTasks", "target", "taskType", {2}, "Activities", "ActivityID"},
+        {"MissionTasks", "target", "taskType", {14}, "Activities", "ActivityID", false, "Objects", "id"},  // the object: four tasks of 1.4.49
+        {"MissionTasks", "target", "taskType", {16}, "Missions", "id"},
+        {"MissionTasks", "target", "taskType", {21}, "SkillBehavior", "skillID"},
+        {"MissionTasks", "target", "taskType", {23, 29, 30}, "ZoneTable", "zoneID"},
+        {.table = "MissionTasks", .column = "target", .by = "taskType", .is = {32}, .parent = "Objects", .parent_column = "id", .proved = false},  // always 9999, a test item
+        {"MissionTasks", "targetGroup", "taskType", {0, 1, 3, 10, 11, 15, 22}, "Objects", "id", true},
+        // Quick Builds that share an activity with others are named by their object
+        {"MissionTasks", "targetGroup", "taskType", {2}, "Activities", "ActivityID", true, "Objects", "id"},
+        {"MissionTasks", "targetGroup", "taskType", {16}, "Missions", "id", true},
+        {"MissionTasks", "targetGroup", "taskType", {21}, "SkillBehavior", "skillID", true},
+        {"MissionTasks", "targetGroup", "taskType", {30}, "ZoneTable", "zoneID", true},
+        {"MissionTasks", "targetGroup", "taskType", {23}, "Missions", "id", true, nullptr, nullptr, "taskParam1", {4, 5}},
+        {"MissionTasks", "targetGroup", "taskType", {23}, "ZoneTable", "zoneID", true, nullptr, nullptr, "taskParam1", {10, 11, 12, 13, 14, 15, 16}},
+        {"MissionTasks", "targetGroup", "taskType", {23}, "Objects", "id", true, nullptr, nullptr, "taskParam1", {17}},
+        {"MissionTasks", "taskParam1", "taskType", {5}, "Emotes", "id", true},
+        {"MissionTasks", "taskParam1", "taskType", {10}, "SkillBehavior", "skillID", true},
+        {"Preconditions", "targetLOT", "type", {0, 1, 2, 3, 10, 11, 13, 20}, "Objects", "id", true},
+        {"Preconditions", "targetLOT", "type", {4, 5, 6, 7, 21}, "Missions", "id", true},
+        {"Rewards", "value", "RewardType", {0}, "Objects", "id"},
+        {"DeletionRestrictions", "ids", "checkType", {0}, "Objects", "id", true},
+    };
+    return list;
+}
+
+Cell cells_of(const RowValues& row) {
+    return [&row](const std::string& column) {
+        for (const auto& [name, value] : row)
+            if (name == column) return value;
+        return QVariant();
+    };
+}
+
+bool applies(const ConditionalRelation& r, const Cell& cell) {
+    auto one_of = [&](const char* column, const std::vector<int>& values) {
+        const QVariant v = cell(column);
+        bool number = false;
+        const int n = v.isValid() ? v.toString().trimmed().toInt(&number) : 0;
+        return number && std::find(values.begin(), values.end(), n) != values.end();
+    };
+    return one_of(r.by, r.is) && (!r.by2 || one_of(r.by2, r.is2));
+}
+
+const ConditionalRelation* conditional_relation_of(const std::string& table, const std::string& column, const Cell& cell) {
+    if (!cell) return nullptr;
+    for (const ConditionalRelation& r : conditional_relations())
+        if (table == r.table && column == r.column && applies(r, cell)) return &r;
+    return nullptr;
+}
+
+std::optional<Target> target_of(const std::string& table, const std::string& column, const Cell& cell) {
+    if (const Relation* r = relation_of(table, column)) return Target{r->parent, r->parent_column};
+    if (const ConditionalRelation* r = conditional_relation_of(table, column, cell); r && r->proved) return Target{r->parent, r->parent_column, r->list, r->also, r->also_column};
+    if (cell && table == "ComponentsRegistry" && column == "component_id")
+        if (const QVariant type = cell("component_type"); type.isValid())
+            if (const ComponentType* c = component_type(type.toInt()); c && *c->table) return Target{c->table, c->key};
+    return {};
+}
+
+std::vector<qlonglong> numbers_in(const QVariant& value) {
+    std::vector<qlonglong> out;
+    auto add = [&](qlonglong n) { if (n > 0) out.push_back(n); };
+    if (value.typeId() != QMetaType::QString) {
+        if (value.isValid()) add(value.toLongLong());
+        return out;
+    }
+    static const QRegularExpression number(kNumberInText);
+    for (auto m = number.globalMatch(value.toString()); m.hasNext();) add(m.next().captured().toLongLong());
+    return out;
+}
+
+std::vector<qlonglong> rows_naming(DbManager& db, const ConditionalRelation& r, const std::string& parent, qlonglong number) {
+    std::vector<qlonglong> out;
+    const bool other = r.also && parent == r.also;
+    if ((parent != r.parent && !other) || !r.proved || number <= 0) return out;
+    try {
+        // A number that the first table has is meant there
+        if (other && db.first("SELECT 1 FROM " + DbManager::quoted(r.parent) + " WHERE " + DbManager::quoted(r.parent_column) + "=? LIMIT 1;", {number}).isValid()) return out;
+        const std::string column = DbManager::quoted(r.table, r.column), n = std::to_string(number);
+        std::vector<std::pair<qlonglong, std::vector<QVariant>>> found;
+        db.query("SELECT rowid, " + column + ", " + DbManager::quoted(r.table, r.by) + ", " + (r.by2 ? DbManager::quoted(r.table, r.by2) : "NULL") + " FROM " + DbManager::quoted(r.table) +
+                     " WHERE " + column + "=" + n + " OR " + column + " LIKE '%" + n + "%';",
+                 [&](sqlite3_stmt* s) { found.push_back({sqlite3_column_int64(s, 0), {db.value(s, 1), db.value(s, 2), db.value(s, 3)}}); });
+        for (const auto& row : found) {
+            const std::vector<QVariant>& cells = row.second;
+            const auto named = numbers_in(cells[0]);
+            if (std::find(named.begin(), named.end(), number) != named.end() && applies(r, [&](const std::string& c) { return c == r.by ? cells[1] : cells[2]; })) out.push_back(row.first);
+        }
+    } catch (const DbError&) {}  // a version without that table or column
+    return out;
+}
+
+const std::vector<ValueList>& value_lists() {
+    static const std::vector<ValueList> list = {
+        {"ItemComponent", "itemType", "mapItemTypes", "id"},
+        {"AICombatRoles", "preferredRole", "AICombatRoleTypes", "id"},
+        {"BaseCombatAIComponent", "behaviorType", "AICombatBehaviorTypes", "id"},
+        {"Preconditions", "type", "PreconditionTypes", "id"},
+        {"ComponentsRegistry", "component_type", "mapComponentType", "id"},
+        {"mapTextureResource", "SurfaceType", "SurfaceType", "SurfaceType"},
+    };
+    return list;
+}
+
+const ValueList* value_list_of(const std::string& table, const std::string& column) {
+    for (const ValueList& v : value_lists())
+        if (table == v.table && column == v.column) return &v;
+    return nullptr;
+}
+
 const std::vector<ComponentType>& component_types() {
     static const std::vector<ComponentType> list = {
         {1, "ControllablePhysics", "PhysicsComponent", "id"},
@@ -130,8 +259,10 @@ const std::vector<ComponentType>& component_types() {
         {9, "Skill", "", ""},
         {10, "Spawner", "", ""},
         {11, "Item", "ItemComponent", "id"},
+        // The list of older clients says RebuildComponent, which has these ids too. But the rows of
+        // ModularBuildComponent are exactly these, and name the rocket or car that is built there.
         {12, "Rebuild", "ModularBuildComponent", "id"},
-        {13, "RebuildStart", "", ""},
+        {13, "RebuildStart", "", ""},  // has ids, but no table fits them better than chance
         {14, "RebuildActivator", "", ""},
         {16, "Vendor", "VendorComponent", "id"},
         {17, "Inventory", "InventoryComponent", "id"},
@@ -140,7 +271,7 @@ const std::vector<ComponentType>& component_types() {
         {20, "RigidBodyPhantomPhysics", "PhysicsComponent", "id"},
         {22, "Chest", "", ""},
         {23, "Collectible", "CollectibleComponent", "id"},
-        {24, "Blueprint", "", ""},
+        {24, "Blueprint", "Blueprints", "id"},
         {25, "MovingPlatform", "MovingPlatforms", "id"},
         {26, "Pet", "PetComponent", "id"},
         {27, "PlatformBoundary", "", ""},
@@ -172,7 +303,7 @@ const std::vector<ComponentType>& component_types() {
         {56, "SoundAmbient3D", "", ""},
         {59, "CustomBuildAssembly", "", ""},
         {60, "BaseCombatAI", "BaseCombatAIComponent", "id"},
-        {61, "ModuleAssembly", "", ""},
+        {61, "ModuleAssembly", "ModularBuildComponent", "id"},
         {62, "ShowcaseModelHandler", "", ""},
         {63, "RacingModule", "RacingModuleComponent", "id"},
         {64, "GenericActivator", "", ""},
@@ -253,6 +384,16 @@ const Source* source(const std::string& table) {
         {"RenderComponent", "id", "render_asset", ""},
         {"PhysicsComponent", "id", "physics_asset", ""},
         {"ScriptComponent", "id", "COALESCE(NULLIF(script_name,''), client_script_name)", ""},
+        {"Blueprints", "id", "name", ""},
+        // Lists and notes that only older clients have; Factions has LEGO's own notes there
+        {"Factions", "faction", "description", ""},
+        {"CurrencyTable", "currencyIndex", "(SELECT i.description FROM CurrencyIndex i WHERE i.CurrencyIndex=CurrencyTable.currencyIndex)", ""},
+        {"mapItemTypes", "id", "description", ""},
+        {"AICombatRoleTypes", "id", "name", ""},
+        {"AICombatBehaviorTypes", "id", "name", ""},
+        {"PreconditionTypes", "id", "description", ""},
+        {"mapComponentType", "id", "label", ""},
+        {"SurfaceType", "SurfaceType", "Name", ""},
     };
     for (const Source& s : sources)
         if (table == s.table) return &s;
@@ -261,17 +402,16 @@ const Source* source(const std::string& table) {
 } // namespace
 
 QString Names::name(const std::string& table, qlonglong key) {
-    if (table == "Factions") return faction_name(static_cast<int>(key));
     const Source* s = source(table);
     if (!s) return {};
     const QString text = *s->phrase ? phrase(QString(s->phrase).arg(key)) : QString();
     if (!text.isEmpty() || !*s->name) return text;
     // A database of another version may lack the table or a column.
+    QString own;
     try {
-        return db_.first(std::string("SELECT ") + s->name + " FROM " + s->table + " WHERE " + s->key + "=? LIMIT 1;", {key}).toString();
-    } catch (const DbError&) {
-        return {};
-    }
+        own = db_.first(std::string("SELECT ") + s->name + " FROM " + s->table + " WHERE " + s->key + "=? LIMIT 1;", {key}).toString().trimmed();
+    } catch (const DbError&) {}
+    return own.isEmpty() && table == "Factions" ? QString(faction_name(static_cast<int>(key))) : own;
 }
 
 std::map<qlonglong, QString> Names::all(const std::string& table, const std::string& key) {
@@ -281,7 +421,7 @@ std::map<qlonglong, QString> Names::all(const std::string& table, const std::str
     auto read = [&](const std::string& name) {
         db_.query("SELECT " + DbManager::quoted(key) + ", " + name + from, [&](sqlite3_stmt* st) {
             QString& text = out[sqlite3_column_int64(st, 0)];
-            if (text.isEmpty()) text = db_.value(st, 1).toString();
+            if (text.isEmpty()) text = db_.value(st, 1).toString().trimmed();
         });
     };
     try {
@@ -294,28 +434,56 @@ std::map<qlonglong, QString> Names::all(const std::string& table, const std::str
         for (auto& [k, text] : out)
             if (const QString p = phrase(QString(s->phrase).arg(k)); !p.isEmpty()) text = p;
     if (table == "Factions")
-        for (auto& [k, text] : out) text = faction_name(static_cast<int>(k));
+        for (auto& [k, text] : out)
+            if (text.isEmpty()) text = faction_name(static_cast<int>(k));
     return out;
 }
 
-QString Names::meaning(const std::string& table, const std::string& column, const QVariant& value) {
-    if (table == "ComponentsRegistry" && column == "component_type") {
-        const ComponentType* c = component_type(value.toInt());
-        return c && value.isValid() ? QString(c->name) : QString();
-    }
-    const Relation* r = relation_of(table, column);
-    if (!r || !value.isValid() || value.toLongLong() <= 0) return {};
-    const qlonglong key = value.toLongLong();
-    const QString at = QString("%1 %2").arg(r->parent).arg(key);
-    const QString text = name(r->parent, key);
+QString Names::thing(const char* parent, const char* parent_column, qlonglong key) {
+    const QString at = QString("%1 %2").arg(parent).arg(key), text = name(parent, key);
     if (!text.isEmpty()) return at + ": " + text;
     try {
-        const QVariant there = db_.first("SELECT 1 FROM " + DbManager::quoted(r->parent) + " WHERE " +
-                                         DbManager::quoted(r->parent_column) + "=? LIMIT 1;", {key});
-        return there.isValid() ? at : at + ": not there";
+        const QVariant there = db_.first("SELECT 1 FROM " + DbManager::quoted(parent) + " WHERE " + DbManager::quoted(parent_column) + "=? LIMIT 1;", {key});
+        return there.isValid() ? at : at + kNotThere;
     } catch (const DbError&) {
         return {};
     }
+}
+
+QString Names::meaning(const std::string& table, const std::string& column, const QVariant& value, const Cell& cell) {
+    if (value_list_of(table, column)) return kind(table, column, value);
+    const auto to = target_of(table, column, cell);
+    if (!to || !value.isValid()) return {};
+    std::vector<qlonglong> numbers = to->list ? numbers_in(value) : std::vector<qlonglong>{value.toLongLong()};
+    std::erase_if(numbers, [](qlonglong n) { return n <= 0; });
+    QStringList out;
+    constexpr size_t kShown = 12;
+    for (size_t i = 0; i < numbers.size() && i < kShown; ++i) {
+        QString text = thing(to->parent, to->parent_column, numbers[i]);
+        if (to->also && text.endsWith(kNotThere))
+            if (const QString other = thing(to->also, to->also_column, numbers[i]); !other.isEmpty() && !other.endsWith(kNotThere)) text = other;
+        if (!text.isEmpty()) out << text;
+    }
+    if (numbers.size() > kShown) out << QString("… and %1 more").arg(numbers.size() - kShown);
+    return out.join("; ");
+}
+
+QString Names::kind(const std::string& table, const std::string& column, const QVariant& value) {
+    if (!value.isValid()) return {};
+    QString built_in = value_meaning(table, column, value);
+    if (table == "ComponentsRegistry" && column == "component_type")
+        if (const ComponentType* c = component_type(value.toInt())) built_in = c->name;
+    const ValueList* list = value_list_of(table, column);
+    const QString own = list ? name(list->list, value.toLongLong()) : QString();
+    // "Quick Build" and "QuickBuild" say the same
+    auto letters = [](const QString& text) {
+        QString out;
+        for (const QChar c : text)
+            if (c.isLetterOrNumber()) out += c.toLower();
+        return out;
+    };
+    if (own.isEmpty() || built_in.isEmpty() || letters(own) == letters(built_in)) return own.isEmpty() ? built_in : own;
+    return letters(built_in).startsWith(letters(own)) ? built_in : QString("%1 (%2)").arg(own, built_in);
 }
 
 } // namespace resource_manager

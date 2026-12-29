@@ -310,7 +310,7 @@ void RecordPanel::add_section(const QString& title, const std::string& table, co
             parent = new QTreeWidgetItem(section, {QString("Row %1").arg(section->childCount() + 1)});
             // A short hint of what the row is
             for (const auto& [column, value] : values) {
-                const QString meaning = names_.meaning(table, column, value);
+                const QString meaning = names_.meaning(table, column, value, cells_of(values));
                 if (!meaning.isEmpty() && !where.starts_with(DbManager::quoted(column))) { parent->setText(2, meaning); break; }
             }
         }
@@ -319,7 +319,7 @@ void RecordPanel::add_section(const QString& title, const std::string& table, co
             item->setData(0, RowRole, rows.size() > 1 && item == section ? QVariant() : QVariant(static_cast<qlonglong>(rowid)));
         }
         for (const auto& [column, value] : values) {
-            QString meaning = names_.meaning(table, column, value);
+            QString meaning = names_.meaning(table, column, value, cells_of(values));
             if (meaning.isEmpty()) meaning = value_meaning(table, column, value);
             const ColumnHelp* help = help_of(table, column);
             auto* item = new QTreeWidgetItem(parent, {QString::fromStdString(column), DbManager::display(value), meaning, help ? about_text(*help) : QString()});
@@ -425,7 +425,7 @@ void RecordPanel::show_current() {
                   [&](sqlite3_stmt* s) { entries.push_back({sqlite3_column_int64(s, 0), sqlite3_column_int(s, 1), db_.value(s, 2)}); }, {key});
         for (const Entry& e : entries) {
             const ComponentType* c = component_type(e.type);
-            QString title = QString("%1 (component %2)").arg(c ? QString(c->name) : "Unknown").arg(e.type);
+            QString title = QString("%1 (component %2)").arg(c ? names_.component(e.type) : "Unknown").arg(e.type);
             if (c && *c->table && e.id.toLongLong() > 0) {
                 const int users = component_users(e.type, e.id.toLongLong());
                 title += QString(": %1 %2").arg(c->table).arg(e.id.toLongLong());
@@ -529,30 +529,47 @@ void RecordPanel::item_edited(QTreeWidgetItem* item, int column) {
 void RecordPanel::context_menu(const QPoint& pos) {
     auto* item = tree_->itemAt(pos);
     if (!item) return;
+    QMenu menu;
+    fill_menu(menu, item);
+    menu.exec(tree_->viewport()->mapToGlobal(pos));
+}
+
+void RecordPanel::fill_menu(QMenu& menu, const QTreeWidgetItem* item) {
     auto* section = item;
     while (section->parent()) section = section->parent();
     const std::string table = item->data(0, TableRole).toString().toStdString();
     const QVariant row = item->data(0, RowRole);
     const std::string column = item->data(0, ColumnRole).toString().toStdString();
     const int64_t rowid = row.toLongLong();
-
-    QMenu menu;
     if (!column.empty()) {
         const QVariant value = db_.first("SELECT " + DbManager::quoted(column) + " FROM " + DbManager::quoted(table) + " WHERE rowid=?;", {row});
-        if (const Relation* r = relation_of(table, column)) {
-            const std::string parent = r->parent, parent_column = r->parent_column;
-            menu.addAction(QString("Choose from %1…").arg(r->parent), this, [this, table, rowid, column, parent, parent_column, value] {
-                if (const auto key = pick(this, names_, parent, parent_column, value.toLongLong())) editor_.set(table, rowid, column, *key);
-            });
-            bool record = false;
-            for (const Kind& k : kinds()) record |= parent == k.table;
-            const QVariant at = db_.first("SELECT rowid FROM " + DbManager::quoted(parent) + " WHERE " +
-                                          DbManager::quoted(r->parent_column) + "=? LIMIT 1;", {value});
-            auto* go = menu.addAction(QString("Open %1 %2").arg(r->parent, value.toString()), this, [this, parent, value, record, at] {
-                if (record) show_record(parent, value.toLongLong());
-                else emit go_to_row(parent, at.toLongLong());
-            });
-            go->setEnabled(at.isValid());
+        const RowValues cells = db_.row(table, rowid);
+        std::optional<Target> to = target_of(table, column, cells_of(cells));
+        const ValueList* kinds_of = value_list_of(table, column);
+        if (!to && kinds_of) to = Target{kinds_of->list, kinds_of->key};
+        if (to && db_.has_table(to->parent)) {
+            if (!to->list)
+                menu.addAction(QString("Choose from %1…").arg(to->parent), this, [this, table, rowid, column, to, value] {
+                    if (const auto key = pick(this, names_, to->parent, to->parent_column, value.toLongLong())) editor_.set(table, rowid, column, *key);
+                });
+            const auto numbers = to->list ? numbers_in(value) : std::vector<qlonglong>{value.toLongLong()};
+            for (size_t i = 0; i < numbers.size() && i < 20; ++i) {
+                auto row_of = [&](const char* parent, const char* key) {
+                    return parent && db_.has_table(parent) ? db_.first("SELECT rowid FROM " + DbManager::quoted(parent) + " WHERE " + DbManager::quoted(key) + "=? LIMIT 1;", {numbers[i]}) : QVariant();
+                };
+                std::string parent = to->parent;
+                QVariant at = row_of(to->parent, to->parent_column);
+                if (!at.isValid())
+                    if (const QVariant other = row_of(to->also, to->also_column); other.isValid()) {
+                        at = other;
+                        parent = to->also;
+                    }
+                auto* go = menu.addAction(QString("Open %1 %2").arg(QString::fromStdString(parent)).arg(numbers[i]), this, [this, parent, number = numbers[i], at] {
+                    if (shows(parent)) show_record(parent, number);
+                    else emit go_to_row(parent, at.toLongLong());
+                });
+                go->setEnabled(at.isValid());
+            }
         }
         if (names_icon(table, column)) {
             menu.addAction("New picture…", this, [this, table, rowid, column] { ask_new_icon(this, editor_, table, rowid, column); });
@@ -583,7 +600,6 @@ void RecordPanel::context_menu(const QPoint& pos) {
         menu.addAction("Remove component", this, [this, registry] { editor_.remove("ComponentsRegistry", {registry}); })
             ->setToolTip("The component's own row stays");
     }
-    menu.exec(tree_->viewport()->mapToGlobal(pos));
 }
 
 // Rowids of `table` where column = key.
@@ -705,7 +721,7 @@ void RecordPanel::ask_duplicate() {
 void RecordPanel::ask_component() {
     QStringList items;
     for (const ComponentType& c : component_types())
-        items << QString("%1  %2%3").arg(c.type).arg(c.name, *c.table ? QString("  (%1)").arg(c.table) : QString());
+        items << QString("%1  %2%3").arg(c.type).arg(names_.component(c.type), *c.table ? QString("  (%1)").arg(c.table) : QString());
     bool ok = false;
     const QString chosen = QInputDialog::getItem(this, "Add component", "Component:", items, 0, false, &ok);
     if (ok) add_component(chosen.section(' ', 0, 0).toInt());

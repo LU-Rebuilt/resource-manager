@@ -1,6 +1,6 @@
 #include "numbers.h"
+#include "merge.h"
 #include "relations.h"
-#include "panels/form_panel.h"  // task_types()
 
 #include <QHash>
 #include <QRegularExpression>
@@ -53,15 +53,6 @@ const Reference kReferences[] = {
     {"RenderComponent", "animationGroupIDs", "AnimationIndex", How::List},
     {"ZoneTable", "scriptID", "ScriptComponent"},
 };
-
-// What Preconditions.targetLOT lists, by type
-const char* precondition_target(int type) {
-    switch (type) {
-        case 0: case 1: case 2: case 3: case 10: case 11: case 13: case 20: return "Objects";
-        case 4: case 5: case 6: case 7: case 21: case 23: return "Missions";
-        default: return nullptr;
-    }
-}
 
 } // namespace
 
@@ -131,27 +122,12 @@ void Numbers::change(const std::string& table, const std::vector<std::string>& c
         const ComponentType* c = type ? component_type(type->toInt()) : nullptr;
         if (QVariant* id = at("component_id"); id && c && *c->table) one(c->table, *id);
     }
-    if (table == "MissionTasks") {
-        const QVariant* type = at("taskType");
-        for (const TaskType& t : task_types())
-            if (type && type->toInt() == t.type) {
-                if (QVariant* v = at("target"); v && t.target && *t.target) one(t.target, *v);
-                if (QVariant* v = at("targetGroup"); v && t.group && *t.group) list(t.group, *v);
-                if (QVariant* v = at("taskParam1"); v && t.param && *t.param) list(t.param, *v);
-            }
-    }
-    if (table == "Preconditions") {
-        const QVariant* type = at("type");
-        const char* parent = type && type->isValid() ? precondition_target(type->toInt()) : nullptr;
-        if (QVariant* v = at("targetLOT"); v && parent) list(parent, *v);
-    }
-    if (table == "DeletionRestrictions") {
-        const QVariant* type = at("checkType");
-        if (QVariant* v = at("ids"); v && type && type->isValid() && type->toInt() == 0) list("Objects", *v);
-    }
-    if (table == "Rewards") {
-        const QVariant* type = at("RewardType");
-        if (QVariant* v = at("value"); v && type && type->isValid() && type->toInt() == 0) one("Objects", *v);
+    for (const ConditionalRelation& r : conditional_relations()) {
+        if (table != r.table) continue;
+        QVariant* v = at(r.column);
+        if (!v || !applies(r, [&](const std::string& c) { const QVariant* other = at(c.c_str()); return other ? *other : QVariant(); })) continue;
+        if (r.list || r.also) list(r.parent, *v, r.also);
+        else one(r.parent, *v);
     }
     if (table == "BuffParameters") {  // skill, how often, seconds between, stacks; and again
         const QVariant* name = at("ParameterName");
@@ -168,6 +144,11 @@ void Numbers::change(const std::string& table, const std::vector<std::string>& c
         if (const Relation* r = relation_of(table, columns[i])) one(r->parent, row[i]);
         else if (parents().contains({table, columns[i]})) one(table, row[i]);
     }
+}
+
+void Numbers::look_up(DbManager& db) {
+    for (const ConditionalRelation& r : conditional_relations())
+        if (r.also && to_.contains(r.also) && db.has_table(r.parent)) there_[r.parent].merge(numbers_of(db, r.parent, r.parent_column));
 }
 
 std::string Numbers::phrase(const std::string& id) const {
@@ -190,15 +171,19 @@ void Numbers::one(const std::string& table, QVariant& value) const {
     else value = *to;
 }
 
-void Numbers::list(const std::string& table, QVariant& value) const {
-    if (!to_.contains(table) || value.typeId() != QMetaType::QString) return one(table, value);
-    static const QRegularExpression number("\\d+");
+void Numbers::list(const std::string& table, QVariant& value, const char* also) const {
+    const auto there = there_.find(table);
+    auto of = [&](qlonglong n) { return also && !find(table, n) && (there == there_.end() || !there->second.contains(n)) ? also : table; };
+    if (value.typeId() != QMetaType::QString) return one(value.isValid() ? of(value.toLongLong()) : table, value);
+    if (!to_.contains(table) && !(also && to_.contains(also))) return;
+    static const QRegularExpression number(kNumberInText);
     const QString text = value.toString();
     QString out;
     qsizetype done = 0;
     for (auto m = number.globalMatch(text); m.hasNext();) {
         const auto found = m.next();
-        const qlonglong* to = find(table, found.captured().toLongLong());
+        const qlonglong n = found.captured().toLongLong();
+        const qlonglong* to = find(of(n), n);
         if (!to) continue;
         out += text.mid(done, found.capturedStart() - done) + QString::number(*to);
         done = found.capturedEnd();

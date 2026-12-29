@@ -283,7 +283,24 @@ void ResolveDialog::show_editor(bool typing) {
     if (!typing && value_->toPlainText() != text) value_->setPlainText(text);
     null_->setChecked(can && !now.isValid());
     null_->setText(any && plan_.items[line.item].table == kGameText ? "No text" : "Empty (NULL)");
-    const QString means = can && now.isValid() && plan_.items[line.item].table != kGameText ? names_.meaning(plan_.items[line.item].table, line.column, now) : QString();
+    // Another cell of the row as it will be: what the merge changes, the key, or what is there now
+    const Cell cells = [&](const std::string& column) {
+        for (const Line& other : lines_)
+            if (!other.row && !other.key && other.column == column) return result(other);
+        for (const auto& [name, value] : plan_.items[line.item].key)
+            if (name == column) return value;
+        const std::string& table = plan_.items[line.item].table;
+        std::string where;
+        std::vector<QVariant> values;
+        for (const auto& [name, value] : plan_.items[line.item].key) {
+            where += (where.empty() ? "" : " AND ") + DbManager::quoted(table, name) + " IS ?";
+            values.push_back(value);
+        }
+        try {
+            return where.empty() ? QVariant() : db_.first("SELECT " + DbManager::quoted(table, column) + " FROM " + DbManager::quoted(table) + " WHERE " + where + " LIMIT 1;", values);
+        } catch (const DbError&) { return QVariant(); }  // the merge has another version's columns
+    };
+    const QString means = can && now.isValid() && plan_.items[line.item].table != kGameText ? names_.meaning(plan_.items[line.item].table, line.column, now, cells) : QString();
     what_->setText(can ? "Result for " + qt(line.column) + (means.isEmpty() ? ":" : ": " + means) : line.key ? QString("The number of the row stays; it is what the versions have in common.") : absent ? QString("The row is not taken. Click a version of it first.") : QString("Whether the row is there."));
     filling_ = false;
 }

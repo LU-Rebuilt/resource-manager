@@ -687,7 +687,7 @@ bool MergePanel::merge() {
             Busy busy;
             for (size_t i = 0; i < packages_.size(); ++i) {
                 if (!packages_[i] || packages_[i]->files.empty()) continue;
-                const Numbers numbers(numbers_, static_cast<int>(i));
+                const Numbers numbers = numbers_of_source(i);
                 QString path = list_->item(static_cast<int>(i))->data(Qt::UserRole).toString();
                 if (!numbers.empty()) {
                     std::vector<NumberUse> uses;
@@ -710,7 +710,7 @@ bool MergePanel::merge() {
             Busy busy;
             for (size_t i = 0; i < packages_.size(); ++i) {
                 if (!packages_[i]) continue;
-                const Numbers numbers(numbers_, static_cast<int>(i));
+                const Numbers numbers = numbers_of_source(i);
                 mods.emplace_back(renumbered(*packages_[i], numbers, compared_[i].path), numbers);
             }
             if (!mods.empty()) prepare_mods(db_);
@@ -738,6 +738,16 @@ bool MergePanel::merge() {
     emit status_message(QString("Merged: %1 rows changed.").arg(rows));
     for (const QString& path : install) emit install_files(path);
     return true;
+}
+
+Numbers MergePanel::numbers_of_source(size_t i) const {
+    Numbers numbers(numbers_, static_cast<int>(i));
+    if (numbers.empty()) return numbers;
+    numbers.look_up(db_);
+    DbManager source;
+    source.open(compared_[i].path, false);
+    numbers.look_up(source);
+    return numbers;
 }
 
 void MergePanel::write_renumbered(size_t i, const QString& to, const Numbers& numbers, std::vector<NumberUse>& uses) const {
@@ -770,7 +780,7 @@ bool MergePanel::save_files(const QString& folder) {
             return folder + "/" + name;
         };
         for (size_t i = 0; i < sources_.size(); ++i) {
-            const Numbers numbers(numbers_, static_cast<int>(i));
+            const Numbers numbers = numbers_of_source(i);
             if (numbers.empty()) continue;
             const QString path = list_->item(static_cast<int>(i))->data(Qt::UserRole).toString(), name = file_name(sources_[i].name);
             const size_t first = uses.size();
