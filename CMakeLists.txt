@@ -171,7 +171,7 @@ add_executable(resource_manager
     ${SKILL_EDITOR}/zoomable_view.h
 )
 qt_add_resources(resource_manager "columns" PREFIX "/" BASE src/core FILES src/core/columns.json)
-target_compile_definitions(resource_manager PRIVATE RESOURCE_MANAGER_VERSION="${PROJECT_VERSION}-beta.4")
+target_compile_definitions(resource_manager PRIVATE RESOURCE_MANAGER_VERSION="${PROJECT_VERSION}-beta.5")
 target_link_libraries(resource_manager PRIVATE
     qt_common
     gl_viewport
