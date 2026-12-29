@@ -13,6 +13,7 @@
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QSignalBlocker>
 #include <QTreeWidgetItemIterator>
 #include <QVBoxLayout>
 #include <algorithm>
@@ -82,8 +83,10 @@ MergePanel::MergePanel(Editor& editor, Names& names, QWidget* parent) : QWidget(
     only_conflicts_ = new QCheckBox("Only conflicts");
     renumber_ = new QPushButton;
     renumber_->setToolTip("The first database that has a number keeps it. In the others the thing gets a free number, there and in the rows that refer to it.");
+    flags_too_ = new QCheckBox("Player flags too");
+    flags_too_->setToolTip("Off: they keep their numbers. The server and some scripts name flags by number, and those places have to be changed by hand.");
     save_files_ = new QPushButton("Save files with the new numbers…");
-    save_files_->setToolTip("Scripts, triggers and zones name skills by number as well. Saves the packages, and the files of the other databases' clients that change, with the new numbers.");
+    save_files_->setToolTip("Scripts, triggers and zones name skills and player flags by number as well. Saves the packages, and the files of the other databases' clients that change, with the new numbers.");
     resolve_ = new QPushButton;
     resolve_->setToolTip("One row after another, with every version side by side: take one, mix them, or type a value of your own. A double-click on a change opens it there.");
     merge_ = new QPushButton;
@@ -116,6 +119,11 @@ MergePanel::MergePanel(Editor& editor, Names& names, QWidget* parent) : QWidget(
     connect(compare_, &QPushButton::clicked, this, &MergePanel::compare);
     connect(only_conflicts_, &QCheckBox::toggled, this, &MergePanel::show_plan);
     connect(renumber_, &QPushButton::clicked, this, &MergePanel::give_new_numbers);
+    connect(flags_too_, &QCheckBox::toggled, this, [this](bool on) {
+        // Off again: the old numbers come back
+        if (!on && std::erase_if(numbers_, [](const auto& n) { return std::get<1>(n.first) == kPlayerFlags; })) compare();
+        else if (!plan_.items.empty()) show_plan();
+    });
     connect(save_files_, &QPushButton::clicked, this, [this] {
         const QString folder = QFileDialog::getExistingDirectory(this, "Where to save the files");
         if (!folder.isEmpty()) save_files(folder);
@@ -151,6 +159,7 @@ MergePanel::MergePanel(Editor& editor, Names& names, QWidget* parent) : QWidget(
     auto* bottom = new QHBoxLayout;
     bottom->addWidget(only_conflicts_);
     bottom->addStretch();
+    bottom->addWidget(flags_too_);
     bottom->addWidget(renumber_);
     bottom->addWidget(save_files_);
     bottom->addWidget(order_);
@@ -173,6 +182,10 @@ void MergePanel::reload() {
 
 void MergePanel::start_over() {
     numbers_.clear();
+    {
+        const QSignalBlocker quiet(flags_too_);
+        flags_too_->setChecked(false);
+    }
     forget();
     decided_.clear();
 }
@@ -217,6 +230,7 @@ void MergePanel::forget() {
     tree_->clear();
     about_->setText("Add the databases or packages whose changes should go into the open database.");
     renumber_->hide();
+    flags_too_->hide();
     save_files_->setVisible(!numbers_.empty() && !sources_.empty());
     resolve_->hide();
     order_->hide();
@@ -553,6 +567,22 @@ void MergePanel::show_plan() {
         }
         about << QString("%1 for different things in different databases: %2").arg(counted(plan_.clashes.size(), "new number stands", "new numbers stand"), some.join(", "));
     }
+    const bool flags_clash = std::any_of(plan_.clashes.begin(), plan_.clashes.end(), [](const NumberClash& c) { return c.table == kPlayerFlags; });
+    const bool flags_changed = std::any_of(numbers_.begin(), numbers_.end(), [](const auto& n) { return std::get<1>(n.first) == kPlayerFlags; });
+    if (flags_clash) {
+        QStringList some;
+        for (const NumberClash& c : plan_.clashes) {
+            if (c.table != kPlayerFlags) continue;
+            if (some.size() == 6) { some << "…"; break; }
+            QStringList who;
+            for (int w : c.who) who << (w < 0 ? QString("the open database") : sources_[static_cast<size_t>(w)].name);
+            some << QString("%1 (%2)").arg(c.number).arg(who.join(", "));
+        }
+        about << QString("⚠ Player flags with one number for different things: %1. As it is they keep their numbers and each is one flag for all of them: choose its row as with any conflict. For numbers of their own check \"%2\" and give new numbers.").arg(some.join(", "), flags_too_->text());
+    }
+    if (flags_clash || flags_changed)
+        about << "⚠ A new number for a player flag reaches the database, and in the files that are saved or installed the zones and the lines of scripts that plainly name a flag. It does not reach the code of the server, nor scripts that work the number out or call it something else: "
+                 "change those by hand, or keep the numbers. \"new numbers.txt\", beside the saved files, lists the places in scripts to look at.";
     if (!numbers_.empty()) {
         QStringList some;
         for (const auto& [key, to] : numbers_) {
@@ -564,7 +594,8 @@ void MergePanel::show_plan() {
     }
     about << plan_.notes;
     about_->setText(about.join("\n"));
-    const auto changeable = std::count_if(plan_.clashes.begin(), plan_.clashes.end(), [](const NumberClash& c) { return c.can_change; });
+    const auto changeable = std::count_if(plan_.clashes.begin(), plan_.clashes.end(), [this](const NumberClash& c) { return gets_number(c); });
+    flags_too_->setVisible(flags_clash || flags_changed);
     renumber_->setVisible(changeable > 0);
     renumber_->setText("Give new numbers to " + counted(static_cast<qulonglong>(changeable), "thing", "things"));
     save_files_->setVisible(!numbers_.empty());
@@ -667,10 +698,14 @@ size_t MergePanel::files_to_install() const {
     return out;
 }
 
+bool MergePanel::gets_number(const NumberClash& c) const { return c.can_change && (c.table != kPlayerFlags || flags_too_->isChecked()); }
+
 void MergePanel::give_new_numbers() {
     try {
         Busy busy;
-        numbers_ = new_numbers(without_ ? *without_ : db_, compared_, plan_.clashes, numbers_);
+        std::vector<NumberClash> clashes;
+        std::copy_if(plan_.clashes.begin(), plan_.clashes.end(), std::back_inserter(clashes), [this](const NumberClash& c) { return gets_number(c); });
+        numbers_ = new_numbers(without_ ? *without_ : db_, compared_, clashes, numbers_);
     } catch (const DbError& e) {
         emit editor_.failed(QString::fromUtf8(e.what()));
         return;

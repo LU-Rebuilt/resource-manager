@@ -26,6 +26,8 @@
 #include "netdevil/common/ldf/ldf_reader.h"
 #include "netdevil/zone/lvl/lvl_reader.h"
 #include "netdevil/zone/lvl/lvl_writer.h"
+#include "netdevil/zone/luz/luz_reader.h"
+#include "netdevil/zone/luz/luz_writer.h"
 #include "goods.h"
 #include "item_sources.h"
 #include "lists.h"
@@ -1442,10 +1444,10 @@ static void test_conditional_relations() {
                              "MissionTasks.target 23/0 ZoneTable", "MissionTasks.target 30/0 ZoneTable", "MissionTasks.targetGroup 2/0 Activities", "MissionTasks.targetGroup 16/0 Missions", "MissionTasks.targetGroup 23/5 Missions",
                              "MissionTasks.targetGroup 23/12 ZoneTable", "MissionTasks.targetGroup 23/17 Objects", "MissionTasks.taskParam1 5/0 Emotes", "MissionTasks.taskParam1 10/0 SkillBehavior", "Preconditions.targetLOT 2/0 Objects",
                              "Preconditions.targetLOT 7/0 Missions", "Preconditions.targetLOT 10/0 Objects", "Rewards.value 0/0 Objects", "MissionTasks.target 32/1 Objects", "MissionTasks.targetGroup 32/1 Objects", "DeletionRestrictions.ids 0/0 Objects",
-                             "MissionTasks.target 19/0 Objects", "MissionTasks.target 25/0 Objects", "MissionTasks.targetGroup 25/0 Objects", "MissionTasks.target 23/6 Objects", "ComponentsRegistry.component_id 57/0 Preconditions"})
+                             "MissionTasks.targetGroup 24/0 PlayerFlags", "Preconditions.targetLOT 9/0 PlayerFlags", "Preconditions.targetLOT 23/0 PlayerFlags", "MissionTasks.target 19/0 Objects", "MissionTasks.target 25/0 Objects", "MissionTasks.targetGroup 25/0 Objects", "MissionTasks.target 23/6 Objects", "ComponentsRegistry.component_id 57/0 Preconditions"})
         CHECK(rules.contains(rule));
-    // Flags, factions, levels and places name nothing, and what the client does not read neither
-    for (int type : {8, 9, 11, 12, 13, 14, 15, 19, 20, 22, 23}) CHECK(!target_of("Preconditions", "targetLOT", cells({{"type", type}})));
+    // Factions, levels and places name nothing, and what the client does not read neither
+    for (int type : {8, 11, 12, 13, 14, 15, 19, 20, 22}) CHECK(!target_of("Preconditions", "targetLOT", cells({{"type", type}})));
     for (int type : {12, 17, 24, 27, 32}) CHECK(!target_of("MissionTasks", "target", cells({{"taskType", type}})));
     CHECK(!target_of("MissionTasks", "targetGroup", cells({{"taskType", 23}, {"taskParam1", "6"}})) && !target_of("MissionTasks", "targetGroup", cells({{"taskType", 14}})) && !target_of("Rewards", "value", cells({{"RewardType", 2}})));
     CHECK(target_of("Objects", "id", {}) == std::nullopt && target_of("CurrencyIndex", "CurrencyIndex", {})->parent == std::string("CurrencyTable"));
@@ -1731,6 +1733,118 @@ static void test_older_versions() {
     RecordPanel record(editor, names);
     record.show_record("Objects", 2);
     CHECK(record.add_component(57) && one(db, "SELECT COUNT(*) FROM Preconditions") == "1" && one(db, "SELECT COUNT(*) FROM ComponentsRegistry WHERE id=2 AND component_type=57 AND component_id=0") == "2");
+}
+
+// Player flags: named in many tables, and outside of the database
+static void test_player_flags() {
+    QTemporaryDir dir;
+    auto file = [&](const char* name) { return dir.filePath(QString("%1.sqlite").arg(name)).toStdString(); };
+    auto run = [&](const char* name, const std::string& sql) { DbManager db; db.open(file(name)); db.exec(sql); };
+    run("base", "CREATE TABLE PlayerFlags (id INT32, SessionOnly INT_BOOL, OnlySetByServer INT_BOOL); INSERT INTO PlayerFlags VALUES (7,NULL,NULL),(8,NULL,NULL);"
+                "CREATE TABLE Missions (id INT32, defined_type TEXT4, UIPrereqID INT32); INSERT INTO Missions VALUES (1,'a',7);"
+                "CREATE TABLE MissionTasks (id INT32, taskType INT32, target INT32, targetGroup TEXT4, targetValue INT32, taskParam1 TEXT4, uid INT32); INSERT INTO MissionTasks VALUES (1,24,7,'7,8',2,NULL,1);"
+                "CREATE TABLE Preconditions (id INT32, type INT32, targetLOT TEXT4, targetGroup TEXT4, targetCount INT32); INSERT INTO Preconditions VALUES (1,9,'7',NULL,1);"
+                "CREATE TABLE ItemComponent (id INT32, reqFlagID INT32); INSERT INTO ItemComponent VALUES (1,7);"
+                "CREATE TABLE LootMatrix (LootMatrixIndex INT32, LootTableIndex INT32, id INT32, flagID INT32); INSERT INTO LootMatrix VALUES (1,1,1,7);"
+                "CREATE TABLE Activities (ActivityID INT32, CommunityActivityFlagID INT32); INSERT INTO Activities VALUES (1,7);"
+                "CREATE TABLE PetComponent (id INT32, playerFlag INT32); INSERT INTO PetComponent VALUES (1,8);");
+    for (const char* n : {"mine", "a", "b", "c"}) { DbManager from; from.open(file("base")); from.copy_to(file(n)); }
+    // Everything that names the new flag 100 in b; 101 is named without a row of its own
+    run("a", "INSERT INTO PlayerFlags VALUES (100,NULL,NULL); INSERT INTO Missions VALUES (10,'a',100);");
+    run("b", "INSERT INTO PlayerFlags VALUES (100,NULL,NULL); INSERT INTO Missions VALUES (20,'b',100); INSERT INTO MissionTasks VALUES (20,24,100,'7,100',2,NULL,20),(20,24,100,'8,101',2,NULL,21),(20,0,100,'100',1,NULL,22);"
+             "INSERT INTO Preconditions VALUES (20,9,'100',NULL,100),(21,23,'8,100',NULL,1),(22,22,'100',NULL,1); INSERT INTO ItemComponent VALUES (20,100); INSERT INTO LootMatrix VALUES (20,1,2,100);"
+             "INSERT INTO Activities VALUES (20,100); INSERT INTO PetComponent VALUES (20,100);");
+    run("c", "INSERT INTO PlayerFlags VALUES (100,NULL,NULL); INSERT INTO Missions VALUES (10,'a',100);");
+    DbManager db;
+    db.open(file("mine"));
+    Names names(db);
+    auto says = [&](const char* table, const char* column) {
+        const RowValues row = db.row(table, 1);
+        return names.meaning(table, column, cells_of(row)(column), cells_of(row));
+    };
+    CHECK(says("MissionTasks", "targetGroup") == "PlayerFlags 7; PlayerFlags 8" && says("MissionTasks", "target").isEmpty() && says("Preconditions", "targetLOT") == "PlayerFlags 7" && says("Missions", "UIPrereqID") == "PlayerFlags 7");
+    CHECK(says("ItemComponent", "reqFlagID") == "PlayerFlags 7" && says("LootMatrix", "flagID") == "PlayerFlags 7" && says("Activities", "CommunityActivityFlagID") == "PlayerFlags 7" && says("PetComponent", "playerFlag") == "PlayerFlags 8");
+    CHECK(uses_of(db, names, "PlayerFlags", 7).size() == 7 && uses_of(db, names, "PlayerFlags", 8).size() == 2);  // the target that repeats it, too
+    CHECK(broken_references(db, nullptr).empty());
+
+    // Rows of flags are alike: what names them tells them apart
+    CHECK(plan_merge(db, file("base"), {{"a", file("a")}, {"c", file("c")}}).clashes.empty());
+    const std::vector<MergeSource> two{{"a", file("a")}, {"b", file("b")}};
+    const MergePlan plan = plan_merge(db, file("base"), two);
+    CHECK(plan.clashes.size() == 1 && plan.clashes[0].table == "PlayerFlags" && plan.clashes[0].number == 100 && plan.clashes[0].can_change);
+    const auto flag = std::find_if(plan.items.begin(), plan.items.end(), [](const MergeItem& i) { return i.table == "PlayerFlags"; });
+    CHECK(flag != plan.items.end() && flag->conflict && flag->choice == -1);  // nobody said yet that one flag will do
+    CHECK(new_numbers(db, two, plan.clashes) == (NewNumbers{{{1, "PlayerFlags", 100}, 102}}));  // 101 is in use
+
+    QUndoStack undo;
+    Editor editor(db, &undo);
+    auto merged = [&](const char* table, const char* columns, const char* where) { return one(db, QString("SELECT group_concat(%1, '/') FROM %2 WHERE %3").arg(columns, table, where).toUtf8().constData()).toString(); };
+    MergePanel panel(editor, names);
+    CHECK(panel.set_base(QString::fromStdString(file("base"))) && panel.add_source(QString::fromStdString(file("a"))) && panel.add_source(QString::fromStdString(file("b"))) && panel.compare());
+    // It says so before a number changes, and by default none does
+    CHECK(panel.about().contains("Player flags with one number for different things: 100 (") && panel.about().contains("does not reach the code of the server") && !panel.flags_too()->isChecked() && !panel.flags_too()->isHidden());
+    panel.give_new_numbers();
+    CHECK(panel.plan().clashes.size() == 1 && !panel.about().contains("is now"));
+    // Kept by hand, like any conflict
+    panel.decide_by_order();
+    CHECK(panel.merge() && merged("PlayerFlags", "id", "id>8") == "100" && merged("Missions", "UIPrereqID", "id>1") == "100/100");
+    undo.undo();
+    CHECK(panel.compare());
+    panel.flags_too()->setChecked(true);
+    panel.give_new_numbers();
+    CHECK(panel.plan().clashes.empty() && panel.about().contains("PlayerFlags 100 is now 102") && panel.about().contains("does not reach the code of the server"));
+    // The old numbers come back
+    panel.flags_too()->setChecked(false);
+    CHECK(panel.plan().clashes.size() == 1 && !panel.about().contains("is now"));
+    panel.flags_too()->setChecked(true);
+    panel.give_new_numbers();
+    CHECK(panel.merge());
+    CHECK(merged("PlayerFlags", "id", "id>8") == "100/102" && merged("Missions", "id||':'||UIPrereqID", "id>1") == "10:100/20:102");
+    CHECK(merged("MissionTasks", "target||':'||targetGroup", "uid>1") == "102:7,102/100:8,101/100:100");  // a target that repeats no flag of the group stays, and so do objects
+    CHECK(merged("Preconditions", "targetLOT||':'||targetCount", "id>1") == "102:100/8,102:1/100:1" && merged("ItemComponent", "reqFlagID", "id>1") == "102" && merged("LootMatrix", "flagID", "LootMatrixIndex>1") == "102");
+    CHECK(merged("Activities", "CommunityActivityFlagID", "ActivityID>1") == "102" && merged("PetComponent", "playerFlag", "id>1") == "102");
+    // Without the row 101 the list is broken, by that number only
+    const auto broken = broken_references(db, nullptr);
+    CHECK(std::count_if(broken.begin(), broken.end(), [](const BrokenReferences& b) { return b.title.contains("PlayerFlags"); }) == 1);
+    for (const BrokenReferences& b : broken)
+        if (b.title.contains("PlayerFlags")) CHECK(b.rows.size() == 1 && b.rows[0].value.toString() == "101");
+    // A version without the table: no flag is broken
+    db.exec("DROP TABLE PlayerFlags;");
+    const auto without = broken_references(db, nullptr);
+    CHECK(std::none_of(without.begin(), without.end(), [](const BrokenReferences& b) { return b.title.contains("PlayerFlags"); }) && says("Missions", "UIPrereqID").isEmpty() && says("MissionTasks", "targetGroup").isEmpty());
+
+    // In files: what plainly is a flag
+    Numbers changed;
+    changed.set("PlayerFlags", 36, 1370);
+    std::vector<NumberUse> uses;
+    CHECK(with_numbers("a.lua", "player:SetFlag{iFlagID = 36, bFlag = true}\nif player:GetFlag{ iFlagID=36}.bFlag then\nSetFlagNum = 36,\nlocal playerFlag = 36\nequipFlag = 36\nCONSTANTS[\"HELP_FLAG_BIT\"] = 36\nskillID = 36\n", changed, uses) ==
+          "player:SetFlag{iFlagID = 1370, bFlag = true}\nif player:GetFlag{ iFlagID=1370}.bFlag then\nSetFlagNum = 1370,\nlocal playerFlag = 1370\nequipFlag = 36\nCONSTANTS[\"HELP_FLAG_BIT\"] = 36\nskillID = 36\n");
+    CHECK(std::count_if(uses.begin(), uses.end(), [](const NumberUse& u) { return u.changed; }) == 4 && std::count_if(uses.begin(), uses.end(), [](const NumberUse& u) { return !u.changed && u.table == "PlayerFlags"; }) == 2);  // to look at; a skill is none
+    lu::assets::LvlFile lvl;
+    lvl.version = 45;
+    lvl.has_objects = true;
+    auto& o = lvl.objects.emplace_back();
+    o.object_id = 1;
+    o.lot = 36;
+    o.config_text = "quickbuild_single_build_player_flag=1:36\naltFlagID=1:36\nflagNum=0:36\nRailFlagNum=1:36\nFlag=1:36\nskillNum=1:36\nname=0:36";
+    o.config = lu::assets::ldf_parse_name_value(o.config_text);
+    const auto made = lu::assets::lvl_write(lvl);
+    uses.clear();
+    const QByteArray now = with_numbers("a.lvl", QByteArray(reinterpret_cast<const char*>(made.data()), static_cast<qsizetype>(made.size())), changed, uses);
+    const auto read = lu::assets::lvl_parse({reinterpret_cast<const uint8_t*>(now.constData()), static_cast<size_t>(now.size())});
+    CHECK(uses.size() == 5 && read.objects.at(0).lot == 36 && read.objects.at(0).config_text == "quickbuild_single_build_player_flag=1:1370\naltFlagID=1:1370\nflagNum=0:1370\nRailFlagNum=1:1370\nFlag=1:1370\nskillNum=1:36\nname=0:36");
+    lu::assets::LuzFile luz;
+    luz.version = 41;
+    auto& path = luz.paths.emplace_back();
+    path.path_version = 18;
+    path.name = "p";
+    path.path_type = lu::assets::LuzPathType::Spawner;
+    path.waypoints.emplace_back().config = {{"quickbuild_single_build_player_flag", "1:36"}, {"castskill", "1:36"}, {"other", "1:36"}};
+    const auto zone = lu::assets::luz_write(luz);
+    uses.clear();
+    const QByteArray after = with_numbers("a.luz", QByteArray(reinterpret_cast<const char*>(zone.data()), static_cast<qsizetype>(zone.size())), changed, uses);
+    const auto again = lu::assets::luz_parse({reinterpret_cast<const uint8_t*>(after.constData()), static_cast<size_t>(after.size())});
+    CHECK(uses.size() == 1 && uses[0].changed && again.paths.at(0).waypoints.at(0).config == (lu::assets::LdfConfig{{"quickbuild_single_build_player_flag", "1:1370"}, {"castskill", "1:36"}, {"other", "1:36"}}));
 }
 
 // Lists the database itself has of what the values of a column stand for
@@ -3743,6 +3857,7 @@ int main(int argc, char** argv) {
     test_relations();
     test_conditional_relations();
     test_older_versions();
+    test_player_flags();
     test_value_lists();
     test_column_help();
     test_chances();

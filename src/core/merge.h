@@ -19,6 +19,8 @@ class LocaleFile;
 // change is an Edit; NULL is no text.
 inline constexpr const char* kGameText = "locale.xml";
 
+inline constexpr const char* kPlayerFlags = "PlayerFlags";
+
 struct MergeSource {
     QString name;
     std::string path;  // SQLite
@@ -59,6 +61,7 @@ struct NumberClash {
     qlonglong number = 0;
     std::vector<int> who;  // sources; -1: the open database
     bool can_change = true;  // false: the program itself uses it for one thing
+    // A row of PlayerFlags says next to nothing, so a flag is another one when other rows name it.
 };
 
 struct MergePlan {

@@ -119,6 +119,12 @@ const std::vector<Relation>& relations() {
         {"ItemComponent", "offsetGroupID", "AccessoryDefaultLoc", "GroupID"},
         {"PossessableComponent", "controlSchemeID", "ControlSchemes", "control_scheme"},
         {"DestructibleComponent", "faction", "Factions", "faction"},
+        // More of them in conditional_relations(). A flag can also be named in scripts and zones
+        {"Missions", "UIPrereqID", "PlayerFlags", "id"},
+        {"ItemComponent", "reqFlagID", "PlayerFlags", "id"},
+        {"LootMatrix", "flagID", "PlayerFlags", "id"},
+        {"Activities", "CommunityActivityFlagID", "PlayerFlags", "id"},  // empty since 1.9
+        {"PetComponent", "playerFlag", "PlayerFlags", "id"},  // up to 1.4
         // Columns that only older clients have
         {"Missions", "requirement_mission", "Missions", "id"},  // prereqMissionID since 0.185
         {"RenderComponent", "animationGroupID", "AnimationIndex", "animationGroupID"},  // animationGroupIDs since 0.185
@@ -149,7 +155,7 @@ std::string number_of(const Relation& r) {
 // Each line was checked in every client from 0.179.12 to 1.10.64 by comparing the numbers, and against
 // what the 1.10.64 client does with them. Left out: columns the client does not read for that kind,
 // though some rows have a number there (the target of taskType 12, 17 and 24, conditions 11, 13, 19
-// and 20), and those that name nothing with a table of its own here (flags, teams and levels).
+// and 20), and those that name nothing with a table of its own here (teams and levels).
 const std::vector<ConditionalRelation>& conditional_relations() {
     static const std::vector<ConditionalRelation> list = {
         // 7, 13, 19 and 29 occur in other versions only; 25 names models there, and nothing in 1.10.64
@@ -173,10 +179,13 @@ const std::vector<ConditionalRelation>& conditional_relations() {
         {"MissionTasks", "targetGroup", "taskType", {23}, "Missions", "id", true, nullptr, nullptr, "taskParam1", {4, 5}},
         {"MissionTasks", "targetGroup", "taskType", {23}, "ZoneTable", "zoneID", true, nullptr, nullptr, "taskParam1", {10, 11, 12, 13, 14, 15, 16}},
         {"MissionTasks", "targetGroup", "taskType", {23}, "Objects", "id", true, nullptr, nullptr, "taskParam1", {17}},
+        // Only here: target has the object that sets the flags, or repeats one of them, see Numbers::change()
+        {"MissionTasks", "targetGroup", "taskType", {24}, "PlayerFlags", "id", true},
         {"MissionTasks", "taskParam1", "taskType", {5}, "Emotes", "id", true},
         {"MissionTasks", "taskParam1", "taskType", {10}, "SkillBehavior", "skillID", true},
         {"Preconditions", "targetLOT", "type", {0, 1, 2, 3, 10}, "Objects", "id", true},
         {"Preconditions", "targetLOT", "type", {4, 5, 6, 7, 21}, "Missions", "id", true},
+        {"Preconditions", "targetLOT", "type", {9, 23}, "PlayerFlags", "id", true},
         {"Rewards", "value", "RewardType", {0}, "Objects", "id"},
         {"DeletionRestrictions", "ids", "checkType", {0}, "Objects", "id", true},
         // No data of the object's own, as the tables of component_types() are: objects share a condition
@@ -426,6 +435,7 @@ const Source* source(const std::string& table) {
         {"Blueprints", "id", "name", ""},
         // Lists and notes that only older clients have; Factions has LEGO's own notes there
         {"Factions", "faction", "description", ""},
+        {"PlayerFlags", "id", "description", ""},
         {"CurrencyTable", "currencyIndex", "(SELECT i.description FROM CurrencyIndex i WHERE i.CurrencyIndex=CurrencyTable.currencyIndex)", ""},
         {"mapItemTypes", "id", "description", ""},
         {"AICombatRoleTypes", "id", "name", ""},

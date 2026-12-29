@@ -80,6 +80,7 @@ New to this? [Your first mod](docs/first-mod.md) goes through all of it once, fr
 - *Merge* takes a whole list of mods at once, packages and databases together. For a database beside packages, choose what it was made from. Where they disagree you decide, one by one or by the order of the list: the later one wins. Files of the packages go into the unpacked client with the merge, if you leave that checked
 - For a conflict *Merge* shows every version of the row side by side. Take one, mix them column by column, or type a value of your own. Until something is chosen the open database stays as it is, and what you decided is kept when you compare again
 - When two mods gave one new number to different things, *Merge* gives one of them another. Skills and behaviors take everything along that names them: other behaviors, items, item sets, buffs, missions, and the game text. *Save files with the new numbers* does the same for scripts, triggers and zones, in a copy; `new numbers.txt` beside it lists every change and every place in a script that has such a number but may mean something else
+- Player flags are followed everywhere in the database too: missions, tasks, preconditions, items, pets. But the server and some scripts name them as well, where nothing here can change them. So *Merge* says when two mods use one flag for different things, and leaves the numbers as they are unless you check *Player flags too*
 
 ## Building
 

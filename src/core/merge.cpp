@@ -8,6 +8,7 @@
 #include <QHash>
 #include <QSet>
 #include <algorithm>
+#include <functional>
 #include <memory>
 #include <tuple>
 #include <set>
@@ -112,7 +113,7 @@ std::unique_ptr<DbManager> opened(const std::string& path) {
 
 // The rows of the things with these numbers: their own and those that belong to them.
 struct ThingRows {
-    struct Part { std::string table; std::vector<std::string> columns; std::vector<Row> rows; };
+    struct Part { std::string table; std::vector<std::string> columns; std::vector<Row> rows; std::string names_it = {}; };  // names_it: not a row of the thing, but its column that names it
     std::map<qlonglong, std::vector<Part>> of;
 };
 ThingRows rows_of(DbManager& db, const std::string& parent, const std::set<qlonglong>& numbers, const std::map<std::string, std::vector<std::string>>& columns_of) {
@@ -144,6 +145,27 @@ ThingRows rows_of(DbManager& db, const std::string& parent, const std::set<qlong
 }
 
 // What a number stands for in one database, to compare with another.
+// Every row that names something of this table: the column and the numbers in it
+void rows_naming(DbManager& db, const std::string& parent, const std::function<void(const std::string& table, const std::string& column, const std::vector<std::string>& columns, Row row, const std::vector<qlonglong>& numbers)>& take) {
+    auto read = [&](const std::string& table, const std::string& column, const ConditionalRelation* when) {
+        const auto columns = db.column_names(table);
+        const auto at = std::find(columns.begin(), columns.end(), column);
+        if (at == columns.end()) return;
+        const int index = static_cast<int>(at - columns.begin());
+        db.query("SELECT * FROM " + DbManager::quoted(table) + " WHERE " + DbManager::quoted(column) + " IS NOT NULL;", [&](sqlite3_stmt* s) {
+            const auto numbers = numbers_in(db.value(s, index));
+            if (numbers.empty() || (when && !counts(*when, cells_of(db, s, columns, 0)))) return;
+            Row row;
+            for (size_t i = 0; i < columns.size(); ++i) row.push_back(db.value(s, static_cast<int>(i)));
+            take(table, column, columns, std::move(row), numbers);
+        });
+    };
+    for (const Relation& r : relations())
+        if (parent == r.parent) read(r.table, r.column, nullptr);
+    for (const ConditionalRelation& r : conditional_relations())
+        if (parent == r.parent) read(r.table, r.column, &r);
+}
+
 QStringList meaning(const ThingRows& rows, qlonglong n, const Numbers& numbers) {
     QStringList out;
     const auto it = rows.of.find(n);
@@ -152,6 +174,14 @@ QStringList meaning(const ThingRows& rows, qlonglong n, const Numbers& numbers) 
         for (Row row : part.rows) {
             numbers.change(part.table, part.columns, row);
             QString text = QString::fromStdString(part.table);
+            if (!part.names_it.empty()) {  // only which row it is
+                text += QString::fromStdString("." + part.names_it);
+                const TableKey* key = table_key(part.table);
+                for (size_t i = 0; i < part.columns.size(); ++i)
+                    if (key ? std::find(key->columns.begin(), key->columns.end(), part.columns[i]) != key->columns.end() : i == 0) text += "|" + DbManager::display(row[i]);
+                out << text;
+                continue;
+            }
             for (size_t i = 0; i < part.columns.size(); ++i) {
                 QVariant v = row[i];
                 if (!v.isValid()) continue;
@@ -445,6 +475,12 @@ MergePlan plan_merge(DbManager& mine, const std::string& base_path, const std::v
         for (const auto& [n, who] : one.owners) all.insert(n);
         one.rows[-1] = rows_of(mine, p.table, all, columns_of);
         for (size_t i = 0; i < others.size(); ++i) one.rows[static_cast<int>(i)] = rows_of(*others[i], p.table, all, columns_of);
+        if (p.table == kPlayerFlags)  // its rows are nearly all the same
+            for (auto& [who, rows] : one.rows)
+                rows_naming(who < 0 ? mine : *others[static_cast<size_t>(who)], p.table, [&](const std::string& table, const std::string& column, const std::vector<std::string>& columns, Row row, const std::vector<qlonglong>& named) {
+                    for (qlonglong n : std::set<qlonglong>(named.begin(), named.end()))
+                        if (all.contains(n)) rows.of[n].push_back({table, columns, {row}, column});
+                });
         shared.push_back(std::move(one));
     }
     // Two skills with equal rows are different things as well when what they refer to is, so the
@@ -466,6 +502,13 @@ MergePlan plan_merge(DbManager& mine, const std::string& base_path, const std::v
                 return more = true;
             });
     }
+    // Two equal rows for two flags are no agreement: somebody has to say that one flag will do
+    for (const NumberClash& c : plan.clashes)
+        for (MergeItem& i : plan.items)
+            if (c.table == kPlayerFlags && i.table == c.table && i.kind == MergeItem::Kind::Add && i.key.front().second.toLongLong() == c.number) {
+                i.conflict = true;
+                i.choice = -1;
+            }
     std::stable_sort(plan.clashes.begin(), plan.clashes.end(), [](const NumberClash& a, const NumberClash& b) { return std::tie(a.table, a.number) < std::tie(b.table, b.number); });
     return plan;
 }
@@ -483,6 +526,8 @@ NewNumbers new_numbers(DbManager& mine, const std::vector<MergeSource>& sources,
             auto look = [&](DbManager& db) {
                 if (db.has_table(c.table))
                     db.query("SELECT DISTINCT " + DbManager::quoted(c.column) + " FROM " + DbManager::quoted(c.table) + ";", [&](sqlite3_stmt* s) { numbers.insert(sqlite3_column_int64(s, 0)); });
+                if (c.table == kPlayerFlags)  // some are named without a row of their own
+                    rows_naming(db, c.table, [&](const auto&, const auto&, const auto&, const Row&, const std::vector<qlonglong>& named) { numbers.insert(named.begin(), named.end()); });
             };
             look(mine);
             for (const auto& db : others) look(*db);

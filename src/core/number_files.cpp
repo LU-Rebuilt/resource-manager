@@ -13,7 +13,7 @@ namespace resource_manager {
 
 namespace {
 
-constexpr const char* kSkills = "SkillBehavior";
+constexpr const char *kSkills = "SkillBehavior", *kFlags = "PlayerFlags";
 
 // skillID, iSkillID, IMPACT_SKILLID, CANNON_SKILL, PLAYER_SKILL2, AttackSkill, skillNum; not
 // mobsKilled, skillTime or INDEX_SKILLZ
@@ -22,6 +22,9 @@ const char* table_of_name(const QString& name) {
     if (set.match(name).hasMatch()) return "ItemSetSkills";
     if (skill.match(name).hasMatch()) return kSkills;
     if (behavior.match(name).hasMatch()) return "BehaviorTemplate";
+    // iFlagID, flagID, altFlagID, flagNum, RailFlagNum, SetFlagNum, playerFlag, quickbuild_single_build_player_flag; not FLAG_BIT or Red_Flag
+    static const QRegularExpression flag("(?:^|i|alt|Rail|Set)[fF]lag(?:I[dD]|Num)$|(?:^|_)[pP]layer_?[fF]lag(?:_?[iI][dD])?$");
+    if (flag.match(name).hasMatch()) return kFlags;
     return nullptr;
 }
 
@@ -108,7 +111,7 @@ struct InZone {
     void settings(const QString& where, std::vector<lu::assets::LdfEntry>& all) {
         for (auto& e : all) {
             const QString key = QString::fromStdString(e.key);
-            const char* table = key.compare("spawntemplate", Qt::CaseInsensitive) == 0 ? "Objects" : table_of_name(key);
+            const char* table = key.compare("spawntemplate", Qt::CaseInsensitive) == 0 ? "Objects" : key.compare("flag", Qt::CaseInsensitive) == 0 ? kFlags : table_of_name(key);
             bool number = false;
             const qlonglong from = QString::fromStdString(e.raw_value).trimmed().toLongLong(&number);
             const qlonglong* to = table && number ? numbers.find(table, from) : nullptr;
@@ -124,8 +127,8 @@ struct InZone {
 QByteArray in_scene(const QString& name, const QByteArray& bytes, const Numbers& numbers, std::vector<NumberUse>& uses) {
     // Most scenes have none, and some are large
     auto utf16 = [](const char* s) { const QString t(s); return QByteArray(reinterpret_cast<const char*>(t.utf16()), t.size() * 2); };
-    static const QByteArray lower = utf16("kill"), upper = utf16("KILL");
-    if (!numbers.all().contains("Objects") && !bytes.contains(lower) && !bytes.contains(upper)) return bytes;
+    static const QByteArray lower = utf16("kill"), upper = utf16("KILL"), flag = utf16("lag");
+    if (!numbers.all().contains("Objects") && !bytes.contains(lower) && !bytes.contains(upper) && !(numbers.all().contains(kFlags) && bytes.contains(flag))) return bytes;
     InZone in{name, numbers, uses};
     try {
         auto lvl = lu::assets::lvl_parse(span_of(bytes));
@@ -157,13 +160,15 @@ QByteArray in_zone(const QString& name, const QByteArray& bytes, const Numbers& 
             if (path.path_type == lu::assets::LuzPathType::Spawner) in.lot(where, path.spawner.spawned_lot);
             for (auto& w : path.waypoints)
                 for (auto& [key, text] : w.config) {
-                    if (QString::fromStdString(key).compare("castskill", Qt::CaseInsensitive) != 0) continue;
+                    const QString setting = QString::fromStdString(key), of = setting.compare("castskill", Qt::CaseInsensitive) == 0 ? kSkills : setting.compare("flag", Qt::CaseInsensitive) == 0 ? kFlags : table_of_name(setting);
+                    if (of != kSkills && of != kFlags) continue;
+                    if (of == kSkills && setting.compare("castskill", Qt::CaseInsensitive) != 0) continue;
                     const auto m = value.match(QString::fromStdString(text));
                     const qlonglong from = m.captured(2).toLongLong();
-                    const qlonglong* to = m.hasMatch() ? numbers.find(kSkills, from) : nullptr;
+                    const qlonglong* to = m.hasMatch() ? numbers.find(of.toStdString(), from) : nullptr;
                     if (!to) continue;
                     text = m.captured(1).toStdString() + std::to_string(*to);
-                    in.add(where, kSkills, from, *to, "castskill");
+                    in.add(where, of.toStdString(), from, *to, setting);
                 }
         }
         if (!in.changed) return bytes;

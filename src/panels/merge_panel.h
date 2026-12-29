@@ -39,7 +39,11 @@ public:
     // Take the version of a source (from 0), or keep the open database's (-1), for everything
     // under a row of the tree.
     void choose(QTreeWidgetItem* item, int source);
+    // Things that share a new number. Player flags only if flags_too() is checked: the server and
+    // scripts name them as well, and nothing here can change those.
     void give_new_numbers();
+    QCheckBox* flags_too() const { return flags_too_; }
+    QString about() const { return about_->text(); }
     // The versions of one row side by side, to put the result together or type it. item: of the
     // plan; -1: the first conflict nobody decided yet.
     void resolve(qsizetype item = -1);
@@ -66,6 +70,7 @@ private:
     void write_renumbered(size_t source, const QString& to, const Numbers& numbers, std::vector<NumberUse>& uses) const;
     std::string as_sqlite(const QString& path);
     void show_plan();
+    bool gets_number(const NumberClash& c) const;
     void mark();
     void show_files();
     void forget();      // the comparison is out of date
@@ -98,7 +103,7 @@ private:
     QLineEdit* base_name_;
     QListWidget* list_;
     QLabel* about_;
-    QCheckBox *only_conflicts_, *with_files_;
+    QCheckBox *only_conflicts_, *with_files_, *flags_too_;
     QPushButton *remove_, *text_, *base_text_button_, *compare_, *renumber_, *save_files_, *resolve_, *order_, *up_, *down_, *merge_;
     QTreeWidget* tree_;
 };

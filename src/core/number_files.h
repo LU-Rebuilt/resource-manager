@@ -1,9 +1,10 @@
 #pragma once
-// number_files.h — skill numbers in the files of a client: scripts, zones, triggers.
+// number_files.h — numbers of skills and player flags in the files of a client: scripts, zones, triggers.
 //
 // Changed is what can only mean a skill: "skillID = 1250", CONSTANTS["CANNON_SKILL"] = 1250, the
 // trigger command CastSkill, the waypoint action castskill, settings like skillNum; and the objects
-// that a zone places. Any other place in a script that has one of the numbers is only reported.
+// that a zone places. Of player flags: "iFlagID = 115", SetFlagNum and playerFlag in scripts, and the
+// settings of objects in zones. Any other place in a script that has one of the numbers is only reported.
 
 #include "numbers.h"
 

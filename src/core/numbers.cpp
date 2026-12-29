@@ -126,6 +126,14 @@ void Numbers::change(const std::string& table, const std::vector<std::string>& c
         const ComponentType* c = type ? component_type(type->toInt()) : nullptr;
         if (QVariant* id = at("component_id"); id && c && *c->table) one(c->table, *id);
     }
+    if (table == "MissionTasks" && to_.contains("PlayerFlags")) {  // a target that repeats a flag of the group
+        const QVariant *type = at("taskType"), *flags = at("targetGroup");
+        QVariant* target = at("target");
+        if (type && flags && target && type->toInt() == 24) {
+            const auto named = numbers_in(*flags);
+            if (std::find(named.begin(), named.end(), target->toLongLong()) != named.end()) one("PlayerFlags", *target);
+        }
+    }
     for (const ConditionalRelation& r : conditional_relations()) {
         if (table != r.table) continue;
         QVariant* v = at(r.column);
