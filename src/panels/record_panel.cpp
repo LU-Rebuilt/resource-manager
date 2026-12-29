@@ -552,7 +552,7 @@ void RecordPanel::fill_menu(QMenu& menu, const QTreeWidgetItem* item) {
                 menu.addAction(QString("Choose from %1…").arg(to->parent), this, [this, table, rowid, column, to, value] {
                     if (const auto key = pick(this, names_, to->parent, to->parent_column, value.toLongLong())) editor_.set(table, rowid, column, *key);
                 });
-            const auto numbers = to->list ? numbers_in(value) : std::vector<qlonglong>{value.toLongLong()};
+            const auto numbers = to->list ? numbers_in(value, *to) : std::vector<qlonglong>{value.toLongLong()};
             for (size_t i = 0; i < numbers.size() && i < 20; ++i) {
                 auto row_of = [&](const char* parent, const char* key) {
                     return parent && db_.has_table(parent) ? db_.first("SELECT rowid FROM " + DbManager::quoted(parent) + " WHERE " + DbManager::quoted(key) + "=? LIMIT 1;", {numbers[i]}) : QVariant();

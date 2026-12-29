@@ -61,7 +61,7 @@ std::vector<BrokenReferences> broken_references(DbManager& db, DbManager* old) {
         });
     };
     for (const Relation& r : relations()) {
-        const std::string column = DbManager::quoted(r.table, r.column), parent = DbManager::quoted(r.parent, r.parent_column);
+        const std::string column = number_of(r), parent = DbManager::quoted(r.parent, r.parent_column);
         const auto names = db.column_names(r.table);
         if (names.empty()) continue;
         // 0 and -1 stand for "none" in many columns.
@@ -97,10 +97,10 @@ std::vector<BrokenReferences> broken_references(DbManager& db, DbManager* old) {
             const auto& there = numbers(from, r.parent, r.parent_column);
             const std::set<qlonglong> none, &also = r.also ? numbers(from, r.also, r.also_column) : none;
             const std::string column = DbManager::quoted(r.table, r.column);
-            from.query("SELECT rowid, " + column + ", " + DbManager::quoted(names.front()) + ", " + DbManager::quoted(r.table, r.by) + ", " + (r.by2 ? DbManager::quoted(r.table, r.by2) : "NULL") +
-                           " FROM " + DbManager::quoted(r.table) + " WHERE " + column + " IS NOT NULL;",
+            const auto columns = from.column_names(r.table);
+            from.query("SELECT rowid, " + column + ", " + DbManager::quoted(names.front()) + ", * FROM " + DbManager::quoted(r.table) + " WHERE " + column + " IS NOT NULL;",
                        [&](sqlite3_stmt* s) {
-                           if (!applies(r, [&](const std::string& c) { return from.value(s, c == r.by ? 3 : 4); })) return;
+                           if (!counts(r, cells_of(from, s, columns, 3))) return;
                            const QVariant value = from.value(s, 1);
                            QStringList missing;
                            for (qlonglong n : r.list ? numbers_in(value) : std::vector<qlonglong>{value.toLongLong()})

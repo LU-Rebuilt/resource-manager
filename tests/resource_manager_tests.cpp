@@ -1441,11 +1441,12 @@ static void test_conditional_relations() {
     for (const char* rule : {"MissionTasks.target 0/0 Objects", "MissionTasks.target 2/0 Activities", "MissionTasks.target 14/0 Activities", "MissionTasks.target 16/0 Missions", "MissionTasks.target 21/0 SkillBehavior",
                              "MissionTasks.target 23/0 ZoneTable", "MissionTasks.target 30/0 ZoneTable", "MissionTasks.targetGroup 2/0 Activities", "MissionTasks.targetGroup 16/0 Missions", "MissionTasks.targetGroup 23/5 Missions",
                              "MissionTasks.targetGroup 23/12 ZoneTable", "MissionTasks.targetGroup 23/17 Objects", "MissionTasks.taskParam1 5/0 Emotes", "MissionTasks.taskParam1 10/0 SkillBehavior", "Preconditions.targetLOT 2/0 Objects",
-                             "Preconditions.targetLOT 7/0 Missions", "Preconditions.targetLOT 10/0 Objects", "Rewards.value 0/0 Objects", "MissionTasks.target 32/1 Objects", "MissionTasks.targetGroup 32/1 Objects", "DeletionRestrictions.ids 0/0 Objects"})
+                             "Preconditions.targetLOT 7/0 Missions", "Preconditions.targetLOT 10/0 Objects", "Rewards.value 0/0 Objects", "MissionTasks.target 32/1 Objects", "MissionTasks.targetGroup 32/1 Objects", "DeletionRestrictions.ids 0/0 Objects",
+                             "MissionTasks.target 19/0 Objects", "MissionTasks.target 25/0 Objects", "MissionTasks.targetGroup 25/0 Objects", "MissionTasks.target 23/6 Objects", "ComponentsRegistry.component_id 57/0 Preconditions"})
         CHECK(rules.contains(rule));
     // Flags, factions, levels and places name nothing, and what the client does not read neither
     for (int type : {8, 9, 11, 12, 13, 14, 15, 19, 20, 22, 23}) CHECK(!target_of("Preconditions", "targetLOT", cells({{"type", type}})));
-    for (int type : {12, 17, 24, 25, 27, 32}) CHECK(!target_of("MissionTasks", "target", cells({{"taskType", type}})));
+    for (int type : {12, 17, 24, 27, 32}) CHECK(!target_of("MissionTasks", "target", cells({{"taskType", type}})));
     CHECK(!target_of("MissionTasks", "targetGroup", cells({{"taskType", 23}, {"taskParam1", "6"}})) && !target_of("MissionTasks", "targetGroup", cells({{"taskType", 14}})) && !target_of("Rewards", "value", cells({{"RewardType", 2}})));
     CHECK(target_of("Objects", "id", {}) == std::nullopt && target_of("CurrencyIndex", "CurrencyIndex", {})->parent == std::string("CurrencyTable"));
     // Parts of an object by their kind
@@ -1627,6 +1628,109 @@ static void test_conditional_relations() {
     record.show_record("Missions", 4);
     record.show_record("Missions", 3);
     CHECK(fields()["Activity"] == 4);
+}
+
+// Columns and rows that only the databases of older clients have
+static void test_older_versions() {
+    DbManager db;
+    db.open(":memory:");
+    db.exec("CREATE TABLE Objects (id INT32, name TEXT4, displayName TEXT4); INSERT INTO Objects VALUES (1,'One',''),(2,'Two',''),(3,'Three','');"
+            "CREATE TABLE Missions (id INT32, defined_type TEXT4, requirement_mission INT32); INSERT INTO Missions VALUES (1,'a',-1),(2,'b',1),(3,'c',9);"
+            "CREATE TABLE ZoneTable (zoneID INT32, zoneName TEXT4); INSERT INTO ZoneTable VALUES (1,'z');"
+            "CREATE TABLE MissionTasks (id INT32, taskType INT32, target INT32, targetGroup TEXT4, targetValue INT32, taskParam1 TEXT4, uid INT32);"
+            "INSERT INTO MissionTasks VALUES (1,23,1,NULL,1,'6',10),(1,23,1,NULL,1,'1',11),(1,23,2,NULL,1,'6',12),(1,25,1,'2,3',1,NULL,13),(1,19,3,NULL,1,NULL,14),(1,25,-1,NULL,1,NULL,15),(1,23,1,NULL,1,NULL,16);"
+            "CREATE TABLE AnimationIndex (animationGroupID INT32, description TEXT4); INSERT INTO AnimationIndex VALUES (5,'walks');"
+            "CREATE TABLE RenderComponent (id INT32, animationGroupID INT32); INSERT INTO RenderComponent VALUES (1,5),(2,6),(3,0);"
+            "CREATE TABLE BehaviorEffect (effectID INT32, effectType TEXT4, effectName TEXT4); INSERT INTO BehaviorEffect VALUES (4,'cast','four'),(155,'cast','horn'),(189,'cast','bubble');"
+            "CREATE TABLE Animations (animationGroupID INT32, animation_type TEXT4, sound1 TEXT4, sound2 TEXT4);"
+            "INSERT INTO Animations VALUES (5,'a','155,0.4','189'),(5,'b','bubble,0.4','560,1'),(5,'c',NULL,''),(5,'d','step4,4','4,155');"
+            "CREATE TABLE SkillBehavior (skillID INT32, behaviorID INT32); INSERT INTO SkillBehavior VALUES (7,70);"
+            "CREATE TABLE BehaviorParameter (behaviorID INT32, parameterID TEXT4, value REAL, _internalSkillID INT32); INSERT INTO BehaviorParameter VALUES (70,'angle',7,7),(71,'angle',1,8);"
+            "CREATE TABLE XrefPet2PropertyPet (realPetLOT INT32, propertyPetLOT INT32); INSERT INTO XrefPet2PropertyPet VALUES (1,2),(3,4);"
+            "CREATE TABLE Preconditions (id INT32, type INT32, targetLOT TEXT4); INSERT INTO Preconditions VALUES (28,8,'2');"
+            "CREATE TABLE ComponentsRegistry (id INT32, component_type INT32, component_id INT32); INSERT INTO ComponentsRegistry VALUES (1,57,28),(2,57,0),(3,57,29),(3,15,1682),(3,74,0),(3,95,0);");
+    Names names(db);
+    auto says = [&](const char* table, const char* column, const std::string& where) {
+        const RowValues row = db.row(table, db.first(std::string("SELECT rowid FROM ") + table + " WHERE " + where + ";").toLongLong());
+        return names.meaning(table, column, cells_of(row)(column), cells_of(row));
+    };
+    // The exception comes before the rule: customizing a car has no track
+    CHECK(says("MissionTasks", "target", "uid=10") == "Objects 1: One" && says("MissionTasks", "target", "uid=11") == "ZoneTable 1" && says("MissionTasks", "target", "uid=16") == "ZoneTable 1");
+    CHECK(says("MissionTasks", "target", "uid=13") == "Objects 1: One" && says("MissionTasks", "targetGroup", "uid=13") == "Objects 2: Two; Objects 3: Three" && says("MissionTasks", "target", "uid=14") == "Objects 3: Three" && says("MissionTasks", "target", "uid=15").isEmpty());
+    CHECK(says("Missions", "requirement_mission", "id=2").startsWith("Missions 1") && says("Missions", "requirement_mission", "id=1").isEmpty() && says("RenderComponent", "animationGroupID", "id=1") == "AnimationIndex 5: walks");
+    CHECK(says("BehaviorParameter", "_internalSkillID", "behaviorID=70") == "SkillBehavior 7" && says("XrefPet2PropertyPet", "propertyPetLOT", "realPetLOT=1") == "Objects 2: Two");
+    CHECK(says("ComponentsRegistry", "component_id", "id=1") == "Preconditions 28" && says("ComponentsRegistry", "component_id", "id=2").isEmpty() && says("ComponentsRegistry", "component_id", "component_type=15").isEmpty());
+    for (int type : {15, 57, 74, 95}) CHECK(component_type(type) && !*component_type(type)->table && !names.component(type).isEmpty());
+    // Of a sound only the number in front, never the seconds or a part of a name
+    CHECK(says("Animations", "sound1", "animation_type='a'") == "BehaviorEffect 155: horn" && says("Animations", "sound2", "animation_type='a'") == "BehaviorEffect 189: bubble");
+    CHECK(says("Animations", "sound1", "animation_type='b'").isEmpty() && says("Animations", "sound1", "animation_type='c'").isEmpty() && says("Animations", "sound1", "animation_type='d'").isEmpty() && says("Animations", "sound2", "animation_type='d'") == "BehaviorEffect 4: four");
+    CHECK(numbers_in("155,0.4", *target_of("Animations", "sound1", {})) == std::vector<qlonglong>{155} && numbers_in(QVariant(), *target_of("Animations", "sound1", {})).empty());
+
+    auto broken = [&] {
+        QStringList out;
+        for (const BrokenReferences& b : broken_references(db, nullptr))
+            for (const auto& r : b.rows) out << QString("%1: %2").arg(b.title.section(" → ", 0, 0), r.value.toString());
+        out.sort();
+        return out;
+    };
+    CHECK(broken() == (QStringList{"Animations.sound2: 560", "BehaviorParameter._internalSkillID: 8", "ComponentsRegistry.component_id: 29", "Missions.requirement_mission: 9", "RenderComponent.animationGroupID: 6", "XrefPet2PropertyPet.propertyPetLOT: 4"}));
+    db.exec("UPDATE MissionTasks SET target=77 WHERE uid IN (12,13,14); UPDATE MissionTasks SET target=78 WHERE uid=11;");
+    CHECK(broken().filter("MissionTasks") == (QStringList{"MissionTasks.target: 77", "MissionTasks.target: 77", "MissionTasks.target: 77", "MissionTasks.target: 78"}));
+    db.exec("UPDATE MissionTasks SET target=1 WHERE uid IN (11,13); UPDATE MissionTasks SET target=2 WHERE uid=12; UPDATE MissionTasks SET target=3 WHERE uid=14;");
+
+    // Who uses it
+    auto used = [&](const char* parent, qlonglong n) {
+        QStringList out;
+        for (const Use& u : uses_of(db, names, parent, n)) out << QString::fromStdString(u.table + "." + u.column) + " " + QString::number(u.rowid);
+        out.sort();
+        return out;
+    };
+    CHECK(used("ZoneTable", 1) == (QStringList{"MissionTasks.target 2", "MissionTasks.target 7"}) && used("Objects", 1).filter("MissionTasks") == (QStringList{"MissionTasks.target 1", "MissionTasks.target 4"}));
+    CHECK(used("BehaviorEffect", 155) == QStringList{"Animations.sound1 1"} && used("BehaviorEffect", 4) == QStringList{"Animations.sound2 4"} && used("Preconditions", 28) == QStringList{"ComponentsRegistry.component_id 1"});
+    CHECK(used("SkillBehavior", 7) == QStringList{"BehaviorParameter._internalSkillID 1"} && used("Missions", 1).contains("Missions.requirement_mission 2"));
+
+    // New numbers reach them, and the rest of the text stays
+    auto renumbered = [&](const char* parent, int from, const char* table, int rowid) {
+        Numbers numbers;
+        numbers.set(parent, from, 900 + from);
+        std::vector<QVariant> row;
+        for (const auto& [name, value] : db.row(table, rowid)) row.push_back(value);
+        numbers.change(table, db.column_names(table), row);
+        QStringList out;
+        for (const QVariant& v : row) out << v.toString();
+        return out.join("/");
+    };
+    CHECK(renumbered("BehaviorEffect", 155, "Animations", 1) == "5/a/1055,0.4/189" && renumbered("BehaviorEffect", 189, "Animations", 1) == "5/a/155,0.4/1089" && renumbered("BehaviorEffect", 4, "Animations", 4) == "5/d/step4,4/904,155");
+    CHECK(renumbered("Objects", 1, "MissionTasks", 1) == "1/23/901//1/6/10" && renumbered("ZoneTable", 1, "MissionTasks", 1) == "1/23/1//1/6/10" && renumbered("ZoneTable", 1, "MissionTasks", 2) == "1/23/901//1/1/11" && renumbered("Objects", 1, "MissionTasks", 2) == "1/23/1//1/1/11");
+    CHECK(renumbered("SkillBehavior", 7, "BehaviorParameter", 1) == "70/angle/7/907" && renumbered("Preconditions", 28, "ComponentsRegistry", 1) == "1/57/928" && renumbered("Objects", 3, "MissionTasks", 4) == "1/25/1/2,903/1//13");
+
+    // The menu follows the number of a sound but does not write over its seconds
+    QUndoStack undo;
+    Editor editor(db, &undo);
+    TableViewPanel tables(editor, names);
+    auto offers = [&](const char* table, const std::string& where, const char* column) {
+        tables.load_table(table, where);
+        int c = 0;
+        while (c < tables.model()->columnCount() && tables.model()->column(c) != column) ++c;
+        QMenu menu;
+        tables.fill_menu(menu, tables.model()->index(0, c));
+        QStringList out;
+        for (const QAction* a : menu.actions()) {
+            if (a->menu()) for (const QAction* u : a->menu()->actions()) out << "used: " + u->text();
+            else out << a->text();
+        }
+        return out;
+    };
+    QStringList menu = offers("Animations", "animation_type='a'", "sound1");
+    CHECK(menu.contains("Go to BehaviorEffect 155") && menu.filter("Choose").isEmpty());
+    CHECK(offers("Animations", "animation_type='b'", "sound1").filter("Go to").isEmpty());
+    CHECK(offers("BehaviorEffect", "effectID=155", "effectID").contains("used: Animations.sound1 (1)") && offers("Preconditions", "id=28", "id").contains("used: ComponentsRegistry.component_id (1), component_type 57"));
+
+    // Values of older versions have their words, and a new part of the kind 57 makes no condition
+    CHECK(value_meaning("ItemComponent", "weaponType", 3) == "sword" && value_meaning("ModuleComponent", "buildType", 4).contains("car") && !value_meaning("SkillBehavior", "cooldowngroup", 999).isEmpty() && value_meaning("ItemComponent", "itemType", 87).isEmpty());
+    RecordPanel record(editor, names);
+    record.show_record("Objects", 2);
+    CHECK(record.add_component(57) && one(db, "SELECT COUNT(*) FROM Preconditions") == "1" && one(db, "SELECT COUNT(*) FROM ComponentsRegistry WHERE id=2 AND component_type=57 AND component_id=0") == "2");
 }
 
 // Lists the database itself has of what the values of a column stand for
@@ -3638,6 +3742,7 @@ int main(int argc, char** argv) {
     test_encodings();
     test_relations();
     test_conditional_relations();
+    test_older_versions();
     test_value_lists();
     test_column_help();
     test_chances();

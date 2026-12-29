@@ -257,7 +257,7 @@ void TableViewPanel::fill_menu(QMenu& menu, const QModelIndex& at) {
         };
         if (to->list) {
             QStringList numbers;
-            for (qlonglong n : numbers_in(value)) numbers << QString::number(n);
+            for (qlonglong n : numbers_in(value, *to)) numbers << QString::number(n);
             const QString what = numbers.size() == 1 ? numbers.front() : QString("(%1)").arg(numbers.size());
             if (!numbers.isEmpty()) {
                 go(to->parent, to->parent_column, what, numbers.join(", "));
@@ -283,7 +283,7 @@ void TableViewPanel::fill_menu(QMenu& menu, const QModelIndex& at) {
             if (model_->column(c) != r.parent_column) continue;
             const QVariant key = model_->value(model_->index(at.row(), c));
             if (!key.isValid() || !db_.has_table(r.table)) continue;
-            const std::string where = DbManager::quoted(r.column) + " = " + std::to_string(key.toLongLong());
+            const std::string where = number_of(r) + " = " + std::to_string(key.toLongLong());
             int count = 0;
             try {
                 count = db_.first("SELECT COUNT(*) FROM " + DbManager::quoted(r.table) + " WHERE " + where + ";").toInt();

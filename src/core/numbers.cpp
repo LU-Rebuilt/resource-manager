@@ -6,6 +6,7 @@
 #include <QRegularExpression>
 #include <QStringList>
 #include <algorithm>
+#include <limits>
 
 namespace resource_manager {
 
@@ -103,6 +104,8 @@ const qlonglong* Numbers::find(const std::string& table, qlonglong number) const
     return to == it->second.end() ? nullptr : &to->second;
 }
 
+constexpr int kOnlyFirst = std::numeric_limits<int>::max();
+
 void Numbers::change(const std::string& table, const std::vector<std::string>& columns, std::vector<QVariant>& row) const {
     if (to_.empty()) return;
     auto at = [&](const char* column) {
@@ -115,6 +118,7 @@ void Numbers::change(const std::string& table, const std::vector<std::string>& c
         QVariant* value = at("value");
         if (const char* parent = name && value ? parameter_parent(name->toString()) : nullptr) one(parent, *value);
         if (QVariant* of = at("behaviorID")) one("BehaviorTemplate", *of);
+        if (QVariant* skill = at("_internalSkillID")) one("SkillBehavior", *skill);  // the oldest version only
         return;
     }
     if (table == "ComponentsRegistry") {
@@ -125,7 +129,7 @@ void Numbers::change(const std::string& table, const std::vector<std::string>& c
     for (const ConditionalRelation& r : conditional_relations()) {
         if (table != r.table) continue;
         QVariant* v = at(r.column);
-        if (!v || !applies(r, [&](const std::string& c) { const QVariant* other = at(c.c_str()); return other ? *other : QVariant(); })) continue;
+        if (!v || !counts(r, [&](const std::string& c) { const QVariant* other = at(c.c_str()); return other ? *other : QVariant(); })) continue;
         if (r.list || r.also) list(r.parent, *v, r.also);
         else one(r.parent, *v);
     }
@@ -141,7 +145,7 @@ void Numbers::change(const std::string& table, const std::vector<std::string>& c
                 if (r.how == How::First) firsts(r.parent, *v, 1);
             }
     for (size_t i = 0; i < columns.size(); ++i) {
-        if (const Relation* r = relation_of(table, columns[i])) one(r->parent, row[i]);
+        if (const Relation* r = relation_of(table, columns[i])) r->first ? firsts(r->parent, row[i], kOnlyFirst) : one(r->parent, row[i]);
         else if (parents().contains({table, columns[i]})) one(table, row[i]);
     }
 }
