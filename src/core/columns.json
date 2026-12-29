@@ -29,7 +29,15 @@
   "CommunityActivityFlagID": {"about": "Meant for activities of the whole community; empty in all rows. LEGO's zone editor listed activities that have it, with their leaderboard", "used": "nothing", "sure": "code", "source": "LEGO's zone editor read it; the released client does not"},
   "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"},
   "noTeamLootOnDeath": {"about": "Whether loot from enemies in it goes to one player and not to the team", "values": {"0": "no", "1": "yes"}, "used": "both", "sure": "code", "source": "read in the client's code"},
-  "optionalPercentage": {"about": "Set to 0.8 for one test of donations; most likely the part of the goal from which something happens", "unit": "share, 0 to 1", "used": "nothing", "sure": "guess", "source": "not read by any client from 0.179 to 1.10.64; it had only this one value since it was added"}
+  "optionalPercentage": {"about": "Set to 0.8 for one test of donations; most likely the part of the goal from which something happens", "unit": "share, 0 to 1", "used": "nothing", "sure": "guess", "source": "not read by any client from 0.179 to 1.10.64; it had only this one value since it was added"},
+  "Description": {"about": "LEGO's own note on the row. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "ActivityName": {"about": "Name of the activity. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "scoreName": {"about": "Title of the first column of the leaderboard, such as Time or Score; N/A: none. Version 0.179 only", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "value1Name": {"about": "Title of the second column of the leaderboard, such as Hit Percentage; N/A: none. Version 0.179 only", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "value2Name": {"about": "Title of the third column of the leaderboard, such as Streak; N/A: none. Version 0.179 only", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "scoreSort": {"about": "Which way the leaderboard is ordered by its first column; version 0.179 only", "values": {"0": "lowest first, as for times", "1": "highest first, as for scores"}, "used": "nothing", "sure": "data", "source": "all races have 0 and the shooting games 1; survival, where long is good, has 1 for its time"},
+  "value1Sort": {"about": "Which way the leaderboard is ordered by its second column; version 0.179 only", "values": {"0": "lowest first, as for times", "1": "highest first, as for scores"}, "used": "nothing", "sure": "data", "source": "all races have 0 and the shooting games 1; survival, where long is good, has 1 for its time"},
+  "value2Sort": {"about": "Which way the leaderboard is ordered by its third column; version 0.179 only", "values": {"0": "lowest first, as for times", "1": "highest first, as for scores"}, "used": "nothing", "sure": "data", "source": "all races have 0 and the shooting games 1; survival, where long is good, has 1 for its time"}
  }},
  "ActivityRewards": {"about": "What a player gets for a rating in an activity", "columns": {
   "objectTemplate": {"about": "The activity the reward belongs to", "refers": "Activities.ActivityID", "used": "both", "sure": "code", "source": "read in the client's code"},
@@ -45,7 +53,9 @@
   "type": {"about": "Which text it is: hint1 to hint11, mail or broadcast. It is part of the text's name in locale.xml", "used": "client", "sure": "code", "source": "read in the client's code"},
   "localize": {"about": "Whether the texts of the row went to LEGO's translators; the game does not look at it", "values": {"0": "no", "1": "yes"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
   "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
-  "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "text": {"about": "The text itself, such as a hint for the shooting gallery. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "subjectText": {"about": "The subject, where the text is a mail. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "AICombatBehaviorTypes": {"about": "Names of the ways enemies behave; older versions only", "columns": {
   "id": {"about": "The number, as in BaseCombatAIComponent.behaviorType", "used": "nothing", "sure": "data", "source": "follows from the data"},
@@ -57,7 +67,8 @@
   "specifiedMinRangeNOUSE": {"about": "An older column for the smallest distance; replaced by specificMinRange", "used": "nothing", "sure": "data", "source": "follows from the data"},
   "specifiedMaxRangeNOUSE": {"about": "An older column for the largest distance; replaced by specificMaxRange", "used": "nothing", "sure": "data", "source": "follows from the data"},
   "specificMinRange": {"about": "The enemy tries to stay at least this far from its target", "unit": "game units", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "specificMaxRange": {"about": "The enemy tries to stay within this distance of its target", "unit": "game units", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "specificMaxRange": {"about": "The enemy tries to stay within this distance of its target", "unit": "game units", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "description": {"about": "What the role is for, such as test ranged. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "AICombatRoleTypes": {"about": "Names of the roles of enemies in a fight; older versions only", "columns": {
   "id": {"about": "The number, as in AICombatRoles.preferredRole", "used": "nothing", "sure": "data", "source": "follows from the data"},
@@ -81,7 +92,14 @@
   "restartable": {"about": "Whether asking for it again starts it from the beginning", "values": {"0": "no", "1": "yes"}, "used": "client", "sure": "code", "source": "read in the client's code"},
   "face_animation_name": {"about": "The face to make with it, such as happy, and after a comma how strong", "used": "client", "sure": "code", "source": "read in the client's code"},
   "priority": {"about": "Which animation wins when several want to play: the highest. Empty: the usual one of its type", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "blendTime": {"about": "How long it takes to blend into it; empty: the usual time", "unit": "seconds", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "blendTime": {"about": "How long it takes to blend into it; empty: the usual time", "unit": "seconds", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "sound1": {"about": "Sound 1 of the animation and when it plays, in seconds after the start: \"name,0.5\". Instead of the name the number of an effect can stand there: \"155,0.4\". Older versions only", "refers": "BehaviorEffect.effectID", "used": "nothing", "sure": "data", "source": "the numbers are in BehaviorEffect, for 123 of 125, and the sounds of those effects fit the animations"},
+  "sound2": {"about": "Sound 2 of the animation and when it plays, in seconds after the start: \"name,0.5\". Instead of the name the number of an effect can stand there: \"155,0.4\". Older versions only", "refers": "BehaviorEffect.effectID", "used": "nothing", "sure": "data", "source": "the numbers are in BehaviorEffect, for 123 of 125, and the sounds of those effects fit the animations"},
+  "sound3": {"about": "Sound 3 of the animation and when it plays, in seconds after the start: \"name,0.5\". Instead of the name the number of an effect can stand there: \"155,0.4\". Older versions only", "refers": "BehaviorEffect.effectID", "used": "nothing", "sure": "data", "source": "the numbers are in BehaviorEffect, for 123 of 125, and the sounds of those effects fit the animations"},
+  "sound4": {"about": "Sound 4 of the animation and when it plays, in seconds after the start: \"name,0.5\". Instead of the name the number of an effect can stand there: \"155,0.4\". Older versions only", "refers": "BehaviorEffect.effectID", "used": "nothing", "sure": "data", "source": "the numbers are in BehaviorEffect, for 123 of 125, and the sounds of those effects fit the animations"},
+  "sound5": {"about": "Sound 5 of the animation and when it plays, in seconds after the start: \"name,0.5\". Instead of the name the number of an effect can stand there: \"155,0.4\". Older versions only", "refers": "BehaviorEffect.effectID", "used": "nothing", "sure": "data", "source": "the numbers are in BehaviorEffect, for 123 of 125, and the sounds of those effects fit the animations"},
+  "leftSound": {"about": "Name of the sound of the left foot. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "rightSound": {"about": "Name of the sound of the right foot. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "BaseCombatAIComponent": {"about": "How an enemy fights: when it attacks, how far it follows and how fast", "columns": {
   "id": {"about": "Number of the row; objects name it in ComponentsRegistry with type 60", "used": "both", "sure": "code", "source": "read in the client's code"},
@@ -136,12 +154,15 @@
   "motionID": {"about": "A movement of the whole object, such as a slam", "refers": "MotionFX.id", "used": "client", "sure": "code", "source": "read in the client's code"},
   "meshID": {"about": "An object whose model appears with the effect", "refers": "Objects.id", "used": "client", "sure": "code", "source": "read in the client's code"},
   "meshDuration": {"about": "How long that model stays; -1 or 9999: until the effect ends", "unit": "seconds", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "meshLockedNode": {"about": "The node of that model that is fixed to the bone", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "meshLockedNode": {"about": "The node of that model that is fixed to the bone", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "soundName": {"about": "The sound to play, by name; AudioEventGUID replaced it. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "soundIs3D": {"about": "Whether the sound comes from the place of the effect. Older versions only", "values": {"0": "no", "1": "yes"}, "used": "nothing", "sure": "guess", "source": "from its name"}
  }},
  "BehaviorParameter": {"about": "One setting of a skill's behavior", "columns": {
   "behaviorID": {"about": "The behavior the setting belongs to", "refers": "BehaviorTemplate.behaviorID", "used": "both", "sure": "code", "source": "read in the client's code"},
   "parameterID": {"about": "Name of the setting, such as action, angle or max range; which ones exist depends on the behavior's kind", "used": "both", "sure": "code", "source": "read in the client's code"},
-  "value": {"about": "The setting: a number, or for names such as action and behavior 1 the next behavior", "used": "both", "sure": "code", "source": "read in the client's code"}
+  "value": {"about": "The setting: a number, or for names such as action and behavior 1 the next behavior", "used": "both", "sure": "code", "source": "read in the client's code"},
+  "_internalSkillID": {"about": "The skill the behavior was made for; one that is gone by now in some rows. A behavior always has the same one. Version 0.179 only", "refers": "SkillBehavior.skillID", "used": "nothing", "sure": "data", "source": "for 787 behaviors it is a skill that leads to them, and 95 first behaviors name their own skill"}
  }},
  "BehaviorTemplate": {"about": "One step of a skill: a behavior of some kind, which starts others through its settings", "columns": {
   "behaviorID": {"about": "Number of the behavior; skills and other behaviors name it", "used": "both", "sure": "code", "source": "read in the client's code"},
@@ -171,7 +192,8 @@
   "ID": {"about": "Number of the group; ItemComponent.itemInfo has a bit for each", "values": {"0": "Basic", "1": "Architectural", "2": "Transportation", "3": "Space", "4": "Technic", "5": "Brick", "6": "Plate", "7": "Slope", "8": "Wedge", "9": "Round & Curve", "10": "Plants", "11": "Creatures", "12": "Bars", "13": "Hinge & Turntable", "14": "Lattice, Vents & Grills", "15": "Hand Accessories", "16": "Head Accessories", "17": "Misc. Accessories", "18": "not in any list", "19": "Clips", "20": "Solid Studs", "21": "Hollow Studs", "22": "Axle Connection", "23": "Pin Connection", "24": "Directional Changer", "25": "Gears"}, "used": "client", "sure": "code", "source": "read in the client's code"},
   "icon_asset": {"about": "Its picture", "used": "client", "sure": "code", "source": "read in the client's code"},
   "display_order": {"about": "Its place in the list; 0 in all rows", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"}
+  "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "name": {"about": "Name of the group of bricks, such as Basic. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "BrickColors": {"about": "A LEGO color, for bricks and for minifigs", "columns": {
   "id": {"about": "Number of the color inside the game, such as in ItemComponent.color1 and for minifigs", "used": "client", "sure": "code", "source": "read in the client's code"},
@@ -192,7 +214,8 @@
  "BuffDefinitions": {"about": "A buff: a change of a player or enemy that lasts for some time", "columns": {
   "ID": {"about": "Number of the buff; its changes are in BuffParameters", "used": "client", "sure": "code", "source": "read in the client's code"},
   "Priority": {"about": "Which buff counts when several change the same thing: the highest", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "UIIcon": {"about": "The picture shown while the buff is on", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "UIIcon": {"about": "The picture shown while the buff is on", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "Name": {"about": "LEGO's name for the buff. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "BuffParameters": {"about": "One thing a buff changes", "columns": {
   "BuffID": {"about": "The buff it belongs to", "refers": "BuffDefinitions.ID", "used": "both", "sure": "code", "source": "read in the client's code"},
@@ -293,7 +316,8 @@
   "fogColorB": {"about": "Blue part of the fog", "unit": "0 to 1", "used": "nothing", "sure": "data", "source": "follows from the data"},
   "musicCue": {"about": "The music to play; empty in all rows", "used": "client", "sure": "code", "source": "read in the client's code"},
   "soundGUID": {"about": "The sound to play, as the number of an FMOD event", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "mixerProgram": {"about": "The audio mixer setting while it runs", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "mixerProgram": {"about": "The audio mixer setting while it runs", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "description": {"about": "What the celebration is for, such as Backpack Increase. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "ChoiceBuildComponent": {"about": "A Quick Build where the player chooses what to build", "columns": {
   "id": {"about": "Number of the row; objects name it in ComponentsRegistry with type 52", "used": "client", "sure": "code", "source": "read in the client's code"},
@@ -307,7 +331,7 @@
  "ComponentsRegistry": {"about": "Says which parts an object is made of, such as a model, physics or a shop", "columns": {
   "id": {"about": "The object", "refers": "Objects.id", "used": "both", "sure": "code", "source": "read in the client's code"},
   "component_type": {"about": "Which kind of part, such as 2 for its look or 11 for an item", "refers": "mapComponentType.id", "used": "both", "sure": "code", "source": "read in the client's code"},
-  "component_id": {"about": "The row with the settings of that part, in the table of that kind; 0: often none", "used": "both", "sure": "code", "source": "read in the client's code"}
+  "component_id": {"about": "The row with the settings of that part, in the table of that kind; 0: often none. For 57 it is the condition", "used": "both", "sure": "code", "source": "read in the client's code"}
  }},
  "ComponentsRegistryServer": {"about": "A list like ComponentsRegistry that is in a later version only: one number for each of 68 characters, enemies and statues. What the numbers stand for is not known", "columns": {
   "id": {"about": "The object", "refers": "Objects.id", "used": "nothing", "sure": "data", "source": "follows from the data"},
@@ -389,7 +413,8 @@
   "checkType": {"about": "What the rule looks at", "values": {"0": "allowed while the player has another of the items in ids", "1": "allowed while the player has another item that is not in ids", "2": "allowed if any of the rows in ids allows it", "3": "allowed if all of the rows in ids allow it", "4": "allowed only in the zones in ids", "5": "never allowed", "6": "no restriction"}, "used": "client", "sure": "code", "source": "the check for each type in the client's code"},
   "localize": {"about": "Whether the texts of the row went to LEGO's translators; the game does not look at it", "values": {"0": "no", "1": "yes"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
   "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
-  "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "failureReason": {"about": "What the player is told when it may not be deleted. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "DestructibleComponent": {"about": "Health, faction and drops of anything that can be hit or smashed", "columns": {
   "id": {"about": "Number of the row; objects name it in ComponentsRegistry with type 7", "used": "both", "sure": "code", "source": "read in the client's code"},
@@ -405,7 +430,10 @@
   "isnpc": {"about": "Whether it is a character and not a thing", "values": {"0": "no", "1": "yes"}, "used": "client", "sure": "code", "source": "read in the client's code"},
   "attack_priority": {"about": "Which target is hit first by skills that choose by it: the lowest number", "used": "client", "sure": "code", "source": "read in the client's code"},
   "isSmashable": {"about": "Whether it breaks into bricks", "values": {"0": "no", "1": "yes"}, "used": "both", "sure": "code", "source": "read in the client's code"},
-  "difficultyLevel": {"about": "Meant for how hard an enemy is; empty in all rows. The client reads it and passes it to the display", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "difficultyLevel": {"about": "Meant for how hard an enemy is; empty in all rows. The client reads it and passes it to the display", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "protection_disruption": {"about": "Protection against disruption damage, a plan that was dropped: one row has a number in these three columns. Older versions only", "used": "nothing", "sure": "guess", "source": "from its name"},
+  "protection_elemental": {"about": "Protection against elemental damage, a plan that was dropped: one row has a number in these three columns. Older versions only", "used": "nothing", "sure": "guess", "source": "from its name"},
+  "protection_physical": {"about": "Protection against physical damage, a plan that was dropped: one row has a number in these three columns. Older versions only", "used": "nothing", "sure": "guess", "source": "from its name"}
  }},
  "DevModelBehaviors": {"about": "Meant for behaviors of models that developers placed; empty", "columns": {
   "ModelID": {"about": "The object", "refers": "Objects.id", "used": "nothing", "sure": "data", "source": "the rows of version 0.179"},
@@ -429,7 +457,9 @@
   "locked": {"about": "Whether players have to earn it first", "values": {"0": "no", "1": "yes"}, "used": "client", "sure": "code", "source": "read in the client's code"},
   "localize": {"about": "Whether the texts of the row went to LEGO's translators; the game does not look at it", "values": {"0": "no", "1": "yes"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
   "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
-  "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "outputText": {"about": "What the chat says when it is used without a target. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "targetText": {"about": "What the chat says when it is used on somebody, who takes the place of %s. Older versions only; locale.xml has no such text", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "EnemyDifficultyRating": {"about": "How hard an enemy is for a player, by the difference of their levels. Only in the later database", "columns": {
   "id": {"about": "Number of the step", "used": "nothing", "sure": "data", "source": "follows from the data"},
@@ -470,7 +500,8 @@
   "factionList": {"about": "The friends or the enemies of the faction, see factionListFriendly. Only very old versions of the game went by it; friendList and enemyList replaced it", "refers": "Factions.faction", "used": "nothing", "sure": "code", "source": "read in the 0.179 client; no later one reads it"},
   "factionListFriendly": {"about": "How factionList is meant: 1, it lists the friends and all others are enemies; 0, it lists the enemies and all others are not", "values": {"0": "factionList has the enemies", "1": "factionList has the friends"}, "used": "nothing", "sure": "code", "source": "read in the 0.179 client; no later one reads it"},
   "friendList": {"about": "Factions it helps, with commas", "refers": "Factions.faction", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "enemyList": {"about": "Factions it can hit, with commas", "refers": "Factions.faction", "used": "both", "sure": "code", "source": "read in the client's code"}
+  "enemyList": {"about": "Factions it can hit, with commas", "refers": "Factions.faction", "used": "both", "sure": "code", "source": "read in the client's code"},
+  "description": {"about": "LEGO's note on what the faction is for. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "FeatureGating": {"about": "From which version on a feature is in the game. Rows of other tables name one in gate_version", "columns": {
   "featureName": {"about": "Name of the feature, as written in gate_version", "used": "both", "sure": "code", "source": "read in the client's code"},
@@ -530,7 +561,7 @@
   "baseValue": {"about": "Its value in coins; shops multiply it", "unit": "coins", "used": "both", "sure": "code", "source": "read in the client's code"},
   "isKitPiece": {"about": "A note that it belongs to an item set; the sets themselves are in ItemSets", "values": {"0": "no", "1": "yes"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
   "rarity": {"about": "How rare it is: the color of its frame, and how often it drops", "values": {"0": "none", "1": "common", "2": "uncommon", "3": "rare", "4": "ultra rare", "5": "highest tier"}, "used": "both", "sure": "code", "source": "read in the client's code"},
-  "itemType": {"about": "Its kind, which decides the tab of the backpack and what happens when it is used", "values": {"-1": "not set", "0": "not set", "1": "brick", "2": "hat", "3": "hair", "4": "neck", "5": "left hand", "6": "right hand", "7": "legs", "8": "left trinket", "9": "right trinket", "10": "behavior", "11": "property", "12": "model", "13": "collectible", "14": "consumable", "15": "chest", "16": "pet egg", "17": "pet food", "18": "mission object", "19": "pet", "20": "package", "21": "loot model", "22": "vehicle", "23": "currency; the program itself takes it for a model of LEGO Universe Partners; no item has it", "24": "mount"}, "refers": "mapItemTypes.id", "used": "both", "sure": "code", "source": "read in the client's code"},
+  "itemType": {"about": "Its kind, which decides the tab of the backpack and what happens when it is used. 87 means nothing: two hats have it in some older versions, by mistake for 2", "values": {"-1": "not set", "0": "not set", "1": "brick", "2": "hat", "3": "hair", "4": "neck", "5": "left hand", "6": "right hand", "7": "legs", "8": "left trinket", "9": "right trinket", "10": "behavior", "11": "property", "12": "model", "13": "collectible", "14": "consumable", "15": "chest", "16": "pet egg", "17": "pet food", "18": "mission object", "19": "pet", "20": "package", "21": "loot model", "22": "vehicle", "23": "currency; the program itself takes it for a model of LEGO Universe Partners; no item has it", "24": "mount"}, "refers": "mapItemTypes.id", "used": "both", "sure": "code", "source": "read in the client's code"},
   "itemInfo": {"about": "For bricks: the groups it is listed under when building, as a sum of 2 to the power of brickAttributes.ID. For behaviors: a number of its own", "used": "client", "sure": "data", "source": "each bit matches the bricks of that group"},
   "inLootTable": {"about": "A note that something drops it; the loot tables decide", "values": {"0": "no", "1": "yes"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
   "inVendor": {"about": "A note that a shop sells it; the loot tables decide", "values": {"0": "no", "1": "yes"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
@@ -566,7 +597,9 @@
   "ingredientInfo": {"about": "Where to find it, for things that are needed to make others; the text shown comes from locale.xml", "used": "client", "sure": "code", "source": "read in the client's code"},
   "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
   "forgeType": {"about": "Which items can be reforged into each other: both need the same number here", "values": {"-1": "none", "1": "shirts", "3": "headgear", "4": "left-hand items such as shields", "5": "legs", "6": "neck and back", "11": "long heavy tools and axes", "12": "spears", "13": "swords", "14": "wands", "15": "pistols", "16": "rifles", "17": "throwing daggers", "18": "paired weapons", "19": "other special weapons"}, "used": "client", "sure": "code", "source": "the check in the client's code; the kinds follow from the later database"},
-  "SellMultiplier": {"about": "Meant as the share of its value a shop pays for it; empty in all rows", "used": "nothing", "sure": "guess", "source": "not read by any client from 0.179 to 1.10.64; the game takes the share from WorldConfig"}
+  "SellMultiplier": {"about": "Meant as the share of its value a shop pays for it; empty in all rows", "used": "nothing", "sure": "guess", "source": "not read by any client from 0.179 to 1.10.64; the game takes the share from WorldConfig"},
+  "weaponType": {"about": "What kind of weapon it is; empty for other items. animationFlag replaced it. Version 0.179 only", "values": {"2": "hammer, axe or tool", "3": "sword", "4": "spear", "5": "pistol, wand or other ranged weapon", "6": "bow"}, "used": "nothing", "sure": "data", "source": "the same items have the animationFlag 5, 4, 6, 7 and 8 from 0.185 on"},
+  "reqFactionID": {"about": "The faction a player had to be of to use it. Only five test items have one, and no object is one of those. Version 0.179 only", "used": "nothing", "sure": "guess", "source": "from its name"}
  }},
  "ItemEggData": {"about": "Pet eggs, from an early plan for pets", "columns": {
   "id": {"about": "Number of the egg", "used": "nothing", "sure": "data", "source": "follows from the data"},
@@ -604,7 +637,18 @@
   "localize": {"about": "Whether the texts of the row went to LEGO's translators; the game does not look at it", "values": {"0": "no", "1": "yes"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
   "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"},
   "kitID": {"about": "Joins sets that are versions of one kit; empty in all rows. A negative number switches the set off", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "priority": {"about": "Which set of a kit counts when several are complete; empty in all rows. A negative number switches the set off", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "priority": {"about": "Which set of a kit counts when several are complete; empty in all rows. A negative number switches the set off", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "displayName": {"about": "Name of the set, such as Knight Faction Kit; kitName is what players see. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "description": {"about": "The rank of a faction kit, such as Rank 1. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "kitName": {"about": "Name of the set as players see it. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "skillWith2": {"about": "A single skill for wearing two pieces, never used: 0 or empty in all rows; skillSetWith2 replaced it. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "skillWith3": {"about": "A single skill for wearing three pieces, never used: 0 or empty in all rows; skillSetWith3 replaced it. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "skillWith4": {"about": "A single skill for wearing four pieces, never used: 0 or empty in all rows; skillSetWith4 replaced it. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "skillWith5": {"about": "A single skill for wearing five pieces, never used: 0 or empty in all rows; skillSetWith5 replaced it. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "castType2": {"about": "How the skill for two pieces is used, never used: 0 or empty in all rows. Older versions only", "used": "nothing", "sure": "guess", "source": "from its name"},
+  "castType3": {"about": "How the skill for three pieces is used, never used: 0 or empty in all rows. Older versions only", "used": "nothing", "sure": "guess", "source": "from its name"},
+  "castType4": {"about": "How the skill for four pieces is used, never used: 0 or empty in all rows. Older versions only", "used": "nothing", "sure": "guess", "source": "from its name"},
+  "castType5": {"about": "How the skill for five pieces is used, never used: 0 or empty in all rows. Older versions only", "used": "nothing", "sure": "guess", "source": "from its name"}
  }},
  "ItemSetSkills": {"about": "The bonus skills of an item set", "columns": {
   "SkillSetID": {"about": "Number of the bonus; ItemSets names it in skillSetWith2 to skillSetWith6", "used": "both", "sure": "code", "source": "read in the client's code"},
@@ -649,7 +693,8 @@
  }},
  "LootMatrixIndex": {"about": "The list of loot matrices", "columns": {
   "LootMatrixIndex": {"about": "Number of the loot matrix", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "inNpcEditor": {"about": "Whether LEGO's zone editor offered it when an NPC was made", "values": {"0": "no", "1": "yes"}, "used": "nothing", "sure": "code", "source": "LEGO's zone editor read it; the released client does not"}
+  "inNpcEditor": {"about": "Whether LEGO's zone editor offered it when an NPC was made", "values": {"0": "no", "1": "yes"}, "used": "nothing", "sure": "code", "source": "LEGO's zone editor read it; the released client does not"},
+  "description": {"about": "LEGO's own note on the row. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "LootTable": {"about": "An item in a loot table", "columns": {
   "itemid": {"about": "The item", "refers": "Objects.id", "used": "both", "sure": "code", "source": "read in the client's code"},
@@ -659,7 +704,8 @@
   "sortPriority": {"about": "Its place in the list of a shop: lower numbers come first", "used": "both", "sure": "code", "source": "read in the client's code"}
  }},
  "LootTableIndex": {"about": "The list of loot tables", "columns": {
-  "LootTableIndex": {"about": "Number of the loot table", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "LootTableIndex": {"about": "Number of the loot table", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "description": {"about": "LEGO's own note on the row. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "LUPExhibitComponent": {"about": "A stand that shows models of LEGO Universe Partners in turn", "columns": {
   "id": {"about": "Number of the row; objects name it in ComponentsRegistry with type 75", "used": "client", "sure": "code", "source": "read in the client's code"},
@@ -767,7 +813,8 @@
  "mapTextureResource": {"about": "Textures of the ground and what kind of ground they are", "columns": {
   "id": {"about": "Number of the texture, as in the terrain files", "used": "client", "sure": "code", "source": "read in the client's code"},
   "texturepath": {"about": "The texture file", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "SurfaceType": {"about": "The kind of ground, for steps and wheels", "values": {"0": "none", "1": "concrete", "2": "sand", "3": "wood", "4": "dirt", "5": "plastic", "6": "grass", "7": "gravel", "8": "mud", "9": "water", "10": "snow", "11": "ice", "12": "metal", "13": "leaves", "14": "terrain; sounds like dirt; no texture has it"}, "refers": "SurfaceType.SurfaceType", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "SurfaceType": {"about": "The kind of ground, for steps and wheels", "values": {"0": "none", "1": "concrete", "2": "sand", "3": "wood", "4": "dirt", "5": "plastic", "6": "grass", "7": "gravel", "8": "mud", "9": "water", "10": "snow", "11": "ice", "12": "metal", "13": "leaves", "14": "terrain; sounds like dirt; no texture has it"}, "refers": "SurfaceType.SurfaceType", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "soundtype": {"about": "The kind of ground, as a word such as gravel or grass; SurfaceType replaced it. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "MinifigComponent": {"about": "How an NPC that is a minifig looks", "columns": {
   "id": {"about": "Number of the look; objects name it in ComponentsRegistry with type 35", "used": "client", "sure": "code", "source": "read in the client's code"},
@@ -802,7 +849,8 @@
  }},
  "MinifigDecals_Legs": {"about": "Pictures on the pants of a minifig", "columns": {
   "ID": {"about": "Number of the picture", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "High_path": {"about": "The picture, seen from res", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "High_path": {"about": "The picture, seen from res", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "_description": {"about": "LEGO's own note on the row. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "MinifigDecals_Mouths": {"about": "Mouths of a minifig", "columns": {
   "ID": {"about": "Number of the mouth", "used": "client", "sure": "code", "source": "read in the client's code"},
@@ -817,7 +865,8 @@
   "High_path": {"about": "The picture, seen from res", "used": "client", "sure": "code", "source": "read in the client's code"},
   "CharacterCreateValid": {"about": "Whether new players can choose it", "values": {"0": "no", "1": "yes"}, "used": "client", "sure": "code", "source": "read in the client's code"},
   "male": {"about": "Whether it is offered for men", "values": {"0": "no", "1": "yes"}, "used": "client", "sure": "code", "source": "read in the client's code"},
-  "female": {"about": "Whether it is offered for women", "values": {"0": "no", "1": "yes"}, "used": "client", "sure": "code", "source": "read in the client's code"}
+  "female": {"about": "Whether it is offered for women", "values": {"0": "no", "1": "yes"}, "used": "client", "sure": "code", "source": "read in the client's code"},
+  "_description": {"about": "LEGO's own note on the row. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "MissionEmail": {"about": "A mail or announcement when a mission or achievement is completed. The texts are in locale.xml", "columns": {
   "ID": {"about": "Number of the message; its texts go by it", "used": "both", "sure": "code", "source": "read in the client's code"},
@@ -827,7 +876,11 @@
   "attachmentLOT": {"about": "An item that comes with the mail", "refers": "Objects.id", "used": "server", "sure": "server", "source": "as DarkflameServer uses it"},
   "localize": {"about": "Whether the texts of the row went to LEGO's translators; the game does not look at it", "values": {"0": "no", "1": "yes"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
   "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
-  "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "senderName": {"about": "Who the mail is from. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "subjectText": {"about": "Subject of the mail; %(PlayerName) and %(MissionName) are filled in. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "bodyText": {"about": "Text of the mail; %(PlayerName) and %(MissionName) are filled in. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "announceText": {"about": "What is shown in the middle of the screen; %(PlayerName) and %(MissionName) are filled in. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "MissionNPCComponent": {"about": "Which missions an NPC gives or takes back", "columns": {
   "id": {"about": "Number of the list; objects name it in ComponentsRegistry with type 73", "used": "both", "sure": "code", "source": "read in the client's code"},
@@ -888,13 +941,15 @@
   "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"},
   "HUDStates": {"about": "In which activity its tasks are listed on the screen; several with commas", "values": {"1": "racing", "2": "modular build", "3": "building on a property", "4": "survival by time (Avant Gardens)", "5": "survival in waves (Nimbus Station)", "6": "shooting gallery"}, "used": "client", "sure": "code", "source": "LEGO's own list of names in the later database, and the client's code"},
   "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
-  "reward_bankinventory": {"about": "More slots in the bank", "unit": "slots", "used": "both", "sure": "code", "source": "read in the client's code"}
+  "reward_bankinventory": {"about": "More slots in the bank", "unit": "slots", "used": "both", "sure": "code", "source": "read in the client's code"},
+  "name": {"about": "Name of the mission. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "requirement_mission": {"about": "The mission that has to be done before; prereqMissionID replaced it. Older versions only", "refers": "Missions.id", "used": "nothing", "sure": "data", "source": "146 of 154 missions have the same number in prereqMissionID of 0.185"}
  }},
  "MissionTasks": {"about": "Something to do for a mission or achievement", "columns": {
   "id": {"about": "The mission", "refers": "Missions.id", "used": "both", "sure": "code", "source": "read in the client's code"},
   "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
   "taskType": {"about": "What has to be done", "values": {"0": "smash", "1": "done by a script", "2": "Quick Build or finish an activity", "3": "find collectibles", "4": "go and talk to", "5": "use an emote", "6": "smashing chain", "7": "buy an item", "8": "sell an item", "9": "use an item", "10": "use a skill", "11": "get an item", "12": "discover a place", "13": "deliver an item", "14": "score in an activity", "15": "interact with", "16": "complete missions or achievements", "17": "earn reputation", "18": "cast votes", "19": "deliver to a showcase", "20": "heal", "21": "collect power-ups", "22": "tame a pet", "23": "race", "24": "set a player flag", "25": "place models", "26": "remove models", "27": "add behaviors", "28": "remove behaviors", "29": "claim a property", "30": "visit a property", "31": "time played", "32": "donate", "33": "make a friend (later version only)", "34": "build with bricks (later version only)", "35": "form a team, or invite to one (later version only)", "36": "trade an item (later version only)"}, "used": "both", "sure": "code", "source": "LEGO's own list of names in the later database, and the client's code"},
-  "target": {"about": "What it is about, depending on taskType: an object, activity, mission, zone or skill. Not read for 12, 17 and 24, and for 32 only if taskParam1 is 1. For 23, 0 or -1 means any track; for 10, -1 means anything", "used": "both", "sure": "code", "source": "read in the client's code"},
+  "target": {"about": "What it is about, depending on taskType: an object, activity, mission, zone or skill. Not read for 12, 17 and 24, and for 32 only if taskParam1 is 1. For 23, 0 or -1 means any track; for 10 and 25, -1 means anything. For 25 it is a model; only older versions have such rows", "used": "both", "sure": "code", "source": "read in the client's code"},
   "targetGroup": {"about": "More targets of which any counts, with commas. For 24 the player flags themselves. For 23 by taskParam1: missions (4 and 5), objects to smash (17), else tracks. For 12 names of places, for 14 what is measured, such as performact_score", "used": "both", "sure": "code", "source": "read in the client's code"},
   "targetValue": {"about": "How many, or which score. For scores a number below 0 means: at most", "used": "both", "sure": "code", "source": "read in the client's code"},
   "taskParam1": {"about": "A setting that depends on taskType. 5: the emotes; 10: the skills; 11: a sum of 1 = the player keeps the items, 2 = they are taken at the end (also when empty), 4 = losing them does not count back; 22: a time limit; 23: the kind of race task; 24: 1 = clearing a flag does not count back; 32: 0 = any brick, 1 = only the items named", "used": "both", "sure": "code", "source": "read in the client's code"},
@@ -903,7 +958,8 @@
   "uid": {"about": "Number of the task; its text in locale.xml goes by it", "used": "both", "sure": "code", "source": "read in the client's code"},
   "largeTaskIconID": {"about": "The large picture of the task", "refers": "Icons.IconID", "used": "client", "sure": "code", "source": "read in the client's code"},
   "localize": {"about": "Whether the texts of the row went to LEGO's translators; the game does not look at it", "values": {"0": "no", "1": "yes"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
-  "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "description": {"about": "What the player reads about the task. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "MissionText": {"about": "Pictures, sounds, animations and camera moves of a mission. What is said is in locale.xml", "columns": {
   "id": {"about": "The mission", "refers": "Missions.id", "used": "client", "sure": "code", "source": "read in the client's code"},
@@ -939,7 +995,22 @@
   "localize": {"about": "Whether the texts of the row went to LEGO's translators; the game does not look at it", "values": {"0": "no", "1": "yes"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
   "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
   "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "chat_state_2_turnin": {"about": "What the NPC that takes the mission back says while the player is still on it", "used": "nothing", "sure": "data", "source": "follows from the data"}
+  "chat_state_2_turnin": {"about": "What the NPC that takes the mission back says while the player is still on it", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "description": {"about": "Short description of the mission. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "offer": {"about": "What is said when the mission is offered. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "offer_repeatable": {"about": "What is said when the mission is offered again. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "in_progress": {"about": "What there is to do, shown while the mission is running. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "ready_to_complete": {"about": "What is said when the mission is turned in. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "completion_fail_tip": {"about": "A hint when the mission failed; hardly any row has a text. Older versions only", "used": "nothing", "sure": "guess", "source": "from its name"},
+  "completion_succeed_tip": {"about": "The hint when everything is done, such as whom to return to. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "accept_chat_bubble": {"about": "What the NPC says when the mission is accepted. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "bubble_prereq_not_met": {"about": "What the NPC says when another mission has to be done first; one row has a text. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "chat_state_1": {"about": "What the NPC says to players who have not taken the mission yet. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "chat_state_2": {"about": "What the NPC says while the mission is running. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "chat_state_3": {"about": "What the NPC says when the mission is ready to be turned in. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "chat_state_4": {"about": "What the NPC says when the mission is done. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "chat_state_3_turnin": {"about": "As chat_state_3, for the NPC who takes the mission back when another one gave it. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "chat_state_4_turnin": {"about": "As chat_state_4, for the NPC who takes the mission back when another one gave it. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "ModelBehavior": {"about": "Test behaviors of models, as files", "columns": {
   "id": {"about": "Number of the behavior", "used": "nothing", "sure": "data", "source": "follows from the data"},
@@ -947,7 +1018,7 @@
  }},
  "ModularBuildComponent": {"about": "A place where a rocket or car is put together from parts", "columns": {
   "id": {"about": "Number of the row; objects name it in ComponentsRegistry with type 12", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "buildType": {"about": "What is built", "values": {"3": "rocket", "6": "car"}, "used": "client", "sure": "code", "source": "read in the client's code"},
+  "buildType": {"about": "What is built", "values": {"3": "rocket", "4": "car, first try; older versions only", "5": "car, second try; older versions only", "6": "car"}, "used": "client", "sure": "code", "source": "read in the client's code"},
   "xml": {"about": "How the parts fit together", "used": "client", "sure": "code", "source": "read in the client's code"},
   "createdLOT": {"about": "The object that comes out", "refers": "Objects.id", "used": "nothing", "sure": "code", "source": "LEGO's zone editor read it; the released client does not"},
   "createdPhysicsID": {"about": "The physics of the object that comes out", "refers": "PhysicsComponent.id", "used": "nothing", "sure": "data", "source": "follows from the data"},
@@ -957,8 +1028,8 @@
  }},
  "ModuleComponent": {"about": "A part of a rocket or car", "columns": {
   "id": {"about": "Number of the row; objects name it in ComponentsRegistry with type 28", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "partCode": {"about": "Which part it is. Rockets: 0 nose cone, 1 cockpit, 2 engine. Cars: 0 chassis, 1 wheels, 2 engine, 3 front bumper, 4 rear panel, 5 rear bumper, 6 side panels", "values": {"0": "rocket nose cone, or car chassis", "1": "rocket cockpit, or car wheels", "2": "rocket engine, or car engine", "3": "car front bumper", "4": "car rear panel", "5": "car rear bumper", "6": "car side panels"}, "used": "client", "sure": "code", "source": "read in the client's code"},
-  "buildType": {"about": "What it is a part of", "values": {"3": "rocket", "6": "car"}, "used": "client", "sure": "code", "source": "read in the client's code"},
+  "partCode": {"about": "Which part it is, depending on buildType. Rockets: 0 nose cone, 1 cockpit, 2 engine. Cars: 0 chassis, 1 wheels, 2 engine, 3 front bumper, 4 rear panel, 5 rear bumper, 6 side panels. Older versions also have the first try at cars (4): 1 chassis, 2 wheels, 3 back bumper, 4 rear, 5 engine, 6 body, 7 front, 8 front bumper; and the second (5): 0 chassis, 1 wheels, 2 engine, 3 front bumper, 4 imagination tank, 5 rear bumper, 6 spoiler, 7 body", "values": {"0": "rocket nose cone, or car chassis", "1": "rocket cockpit, or car wheels", "2": "rocket engine, or car engine", "3": "car front bumper", "4": "car rear panel", "5": "car rear bumper", "6": "car side panels", "7": "front or body of a car in older versions", "8": "front bumper of a car in older versions"}, "used": "client", "sure": "code", "source": "read in the client's code; the older ones from the names of the parts"},
+  "buildType": {"about": "What it is a part of", "values": {"3": "rocket", "4": "car, first try; older versions only", "5": "car, second try; older versions only", "6": "car"}, "used": "client", "sure": "code", "source": "read in the client's code"},
   "xml": {"about": "The model of the part and where others connect to it", "used": "client", "sure": "code", "source": "read in the client's code"},
   "primarySoundGUID": {"about": "The sound of the part; empty in all rows", "used": "client", "sure": "code", "source": "read in the client's code"},
   "assembledEffectID": {"about": "An effect on the finished rocket or car that has the part", "refers": "BehaviorEffect.effectID", "used": "client", "sure": "code", "source": "read in the client's code"}
@@ -1028,7 +1099,8 @@
   "compositeConnectionNode": {"about": "The node the second picture is fixed to", "used": "client", "sure": "code", "source": "read in the client's code"},
   "compositeLOTMultiMission": {"about": "The second picture for someone with several missions", "refers": "Objects.id", "used": "client", "sure": "code", "source": "read in the client's code"},
   "compositeLOTMultiMissionVentor": {"about": "The second picture for a vendor who also has missions", "refers": "Objects.id", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "compositeIconTexture": {"about": "A file for the second picture; empty in all rows", "used": "nothing", "sure": "data", "source": "follows from the data"}
+  "compositeIconTexture": {"about": "A file for the second picture; empty in all rows", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "description": {"about": "LEGO's own note on the row. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "ObjectBehaviors": {"about": "Three test behaviors of models", "columns": {
   "BehaviorID": {"about": "Number of the behavior", "used": "nothing", "sure": "data", "source": "follows from the data"},
@@ -1075,7 +1147,8 @@
   "id": {"about": "Number of the ability", "used": "client", "sure": "code", "source": "read in the client's code"},
   "AbilityName": {"about": "Name for developers; the name players see is in locale.xml", "used": "client", "sure": "code", "source": "read in the client's code"},
   "ImaginationCost": {"about": "What it costs the player", "unit": "imagination", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"}
+  "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "DisplayName": {"about": "Name of the ability as players see it. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "PetComponent": {"about": "A pet: how it moves and what keeps it", "columns": {
   "id": {"about": "Number of the row; objects name it in ComponentsRegistry with type 26", "used": "both", "sure": "code", "source": "read in the client's code"},
@@ -1092,7 +1165,10 @@
   "petForm": {"about": "How it moves: on four legs, two legs, or flying", "values": {"0": "four legs", "1": "two legs", "2": "flies", "3": "four legs"}, "used": "client", "sure": "code", "source": "read in the client's code"},
   "imaginationDrainRate": {"about": "How long until it costs its player one more imagination", "unit": "seconds", "used": "server", "sure": "server", "source": "as DarkflameServer uses it"},
   "AudioMetaEventSet": {"about": "The set of sounds it makes", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "buffIDs": {"about": "Buffs its player gets; empty in all rows", "refers": "BuffDefinitions.ID", "used": "nothing", "sure": "data", "source": "follows from the data"}
+  "buffIDs": {"about": "Buffs its player gets; empty in all rows", "refers": "BuffDefinitions.ID", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "description": {"about": "LEGO's name for the pet. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "eggLotId": {"about": "The egg the pet comes from; empty in all rows. Older versions only", "used": "nothing", "sure": "guess", "source": "from its name"},
+  "playerFlag": {"about": "The flag that is set when a player has tamed this pet. Older versions only", "refers": "PlayerFlags.id", "used": "nothing", "sure": "data", "source": "the notes in PlayerFlags name the same pets"}
  }},
  "PetNestComponent": {"about": "A nest that hatched pets in an early plan", "columns": {
   "id": {"about": "Number of the row; objects name it in ComponentsRegistry with type 37", "used": "nothing", "sure": "data", "source": "follows from the data"},
@@ -1120,13 +1196,16 @@
   "id": {"about": "Number of the flag", "used": "both", "sure": "code", "source": "read in the client's code"},
   "SessionOnly": {"about": "Whether it is forgotten when the player leaves the game", "values": {"0": "no", "1": "yes"}, "used": "both", "sure": "code", "source": "read in the client's code"},
   "OnlySetByServer": {"about": "Whether only the server may set it", "values": {"0": "no", "1": "yes"}, "used": "both", "sure": "code", "source": "read in the client's code"},
-  "SessionZoneOnly": {"about": "Whether it is forgotten when the player leaves the zone", "values": {"0": "no", "1": "yes"}, "used": "both", "sure": "code", "source": "read in the client's code"}
+  "SessionZoneOnly": {"about": "Whether it is forgotten when the player leaves the zone", "values": {"0": "no", "1": "yes"}, "used": "both", "sure": "code", "source": "read in the client's code"},
+  "description": {"about": "What the flag stands for. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "PlayerStatistics": {"about": "A line of the statistics in the passport. Its text is in locale.xml", "columns": {
   "statID": {"about": "Number of the statistic", "values": {"1": "Total Amount of Currency Collected", "2": "Number of Bricks Collected", "3": "Number of smashables smashed", "4": "Number of Quick Builds Completed", "5": "Number of enemies smashed", "6": "Number of Rockets used", "7": "Number of missions completed", "8": "Number of Pets tamed", "9": "Number of Imagination power-ups collected", "10": "Number of Life Power-Ups Collected", "11": "Number of Armor power-ups collected", "12": "Total Distance Traveled (in meters)", "13": "Number of times smashed", "14": "Total damage taken", "15": "Total damage Healed", "16": "Total Armor Repaired", "17": "Total Imagination Restored", "18": "Total Imagination used", "19": "Total Distance Driven (in meters)", "20": "Total Time Airborne in a Race Car (in seconds)", "21": "Number of Racing Imagination power-ups collected", "22": "Number of Racing Imagination Crates Smashed", "23": "Number of Times Race Car Boost Activated", "24": "Number of Wrecks in a Race Car", "25": "Number of Racing Smashables smashed", "26": "Number of Races finished", "27": "Number of 1st Place Race Finishes"}, "used": "nothing", "sure": "data", "source": "the game's texts"},
   "sortOrder": {"about": "Its place in the list; empty in all rows, so they go by number", "used": "nothing", "sure": "data", "source": "follows from the data"},
   "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
-  "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "statStr": {"about": "Name of the statistic as players see it. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "description": {"about": "LEGO's own note on the row. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "PossessableComponent": {"about": "Something a player rides or drives", "columns": {
   "id": {"about": "Number of the row; objects name it in ComponentsRegistry with type 108", "used": "both", "sure": "code", "source": "read in the client's code"},
@@ -1159,7 +1238,9 @@
   "validContexts": {"about": "Where it is checked, as a sum: each place has a bit, 1 is buying in a shop. In other places it counts as met. 0 is an error; 255: everywhere", "used": "client", "sure": "code", "source": "read in the client's code"},
   "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
   "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "genericParams": {"about": "A setting that depends on the type; 2 in two rows of the later database", "used": "nothing", "sure": "data", "source": "follows from the data"}
+  "genericParams": {"about": "A setting that depends on the type; 2 in two rows of the later database", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "description": {"about": "What the condition is for. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "FailureReason": {"about": "What the player is told when it is not met. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "PreconditionTypes": {"about": "Names of the kinds of conditions; older versions only, up to type 19", "columns": {
   "id": {"about": "The number, as in Preconditions.type", "used": "nothing", "sure": "data", "source": "follows from the data"},
@@ -1175,7 +1256,8 @@
   "mapID": {"about": "The zone of the property", "refers": "ZoneTable.zoneID", "used": "both", "sure": "code", "source": "read in the client's code"},
   "propertyName": {"about": "Name of the property's path in the zone, as in PropertyTemplate.spawnName", "refers": "PropertyTemplate.spawnName", "used": "both", "sure": "code", "source": "read in the client's code"},
   "isOnProperty": {"about": "Whether it stands on the property itself, as the way out", "values": {"0": "no", "1": "yes"}, "used": "client", "sure": "code", "source": "read in the client's code"},
-  "groupType": {"about": "The group of objects in the zone in which the game looks for the sign of the property, to know whether players are on their own; empty: the first sign in the zone", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "groupType": {"about": "The group of objects in the zone in which the game looks for the sign of the property, to know whether players are on their own; empty: the first sign in the zone", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "description": {"about": "LEGO's own note on the row. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "PropertyTemplate": {"about": "A property players can claim. LEGO's zone editor wrote the rows from the property paths of the zones", "columns": {
   "id": {"about": "Number of the property; its name is in locale.xml", "used": "both", "sure": "code", "source": "read in the client's code"},
@@ -1197,7 +1279,10 @@
   "localize": {"about": "Whether the texts of the row went to LEGO's translators; the game does not look at it", "values": {"0": "no", "1": "yes"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
   "reputationPerMinute": {"about": "How much reputation the owner gets for a visitor's minute there", "used": "nothing", "sure": "data", "source": "follows from the data"},
   "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
-  "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "name": {"about": "Name of the property. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "description": {"about": "Description of the property. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "reputationPerVote": {"about": "Reputation for a vote on the property. The two oldest versions only", "unit": "reputation", "used": "nothing", "sure": "guess", "source": "from its name"}
  }},
  "ProximityMonitorComponent": {"about": "An object that notices players who come near", "columns": {
   "id": {"about": "Number of the row; objects name it in ComponentsRegistry with type 78", "used": "both", "sure": "code", "source": "read in the client's code"},
@@ -1253,7 +1338,8 @@
   "RarityTableIndex": {"about": "The rarity table the row belongs to", "refers": "RarityTableIndex.RarityTableIndex", "used": "both", "sure": "code", "source": "read in the client's code"}
  }},
  "RarityTableIndex": {"about": "The list of rarity tables", "columns": {
-  "RarityTableIndex": {"about": "Number of the rarity table", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "RarityTableIndex": {"about": "Number of the rarity table", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "description": {"about": "LEGO's own note on the row. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "RebuildComponent": {"about": "A Quick Build", "columns": {
   "id": {"about": "Number of the row; objects name it in ComponentsRegistry with type 48", "used": "both", "sure": "code", "source": "read in the client's code"},
@@ -1265,7 +1351,8 @@
   "custom_modules": {"about": "Parts of a rocket that is built here, with commas between them", "refers": "Objects.id", "used": "nothing", "sure": "data", "source": "follows from the data"},
   "activityID": {"about": "The activity that counts for missions and rewards", "refers": "Activities.ActivityID", "used": "both", "sure": "code", "source": "read in the client's code"},
   "post_imagination_cost": {"about": "What using the finished thing costs", "unit": "imagination", "used": "both", "sure": "code", "source": "read in the client's code"},
-  "time_before_smash": {"about": "How long the loose bricks lie there before they vanish and come back; very small numbers count as 10", "unit": "seconds", "used": "both", "sure": "code", "source": "read in the client's code"}
+  "time_before_smash": {"about": "How long the loose bricks lie there before they vanish and come back; very small numbers count as 10", "unit": "seconds", "used": "both", "sure": "code", "source": "read in the client's code"},
+  "prerequisite_imagination": {"about": "Imagination needed to begin building; take_imagination is what it costs. Older versions only", "unit": "imagination", "used": "nothing", "sure": "guess", "source": "from its name"}
  }},
  "RebuildSections": {"about": "Steps of an early kind of Quick Build that was put together from objects", "columns": {
   "id": {"about": "Number of the step", "used": "nothing", "sure": "data", "source": "follows from the data"},
@@ -1314,7 +1401,9 @@
   "chatBubbleOffset": {"about": "How high its speech bubble floats", "unit": "game units", "used": "client", "sure": "code", "source": "read in the client's code"},
   "staticBillboard": {"about": "Set for four objects; most likely the name was to stay at one height instead of moving with the animation", "values": {"0": "no", "1": "yes"}, "used": "nothing", "sure": "guess", "source": "not read by any client from 0.179 to 1.10.64; the name is all there is"},
   "LXFMLFolder": {"about": "The folder in BrickModels with its bricks, for models that break apart or are built", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "attachIndicatorsToNode": {"about": "Whether pictures over it move along with a node of its model", "values": {"0": "no", "1": "yes"}, "used": "client", "sure": "code", "source": "read in the client's code"}
+  "attachIndicatorsToNode": {"about": "Whether pictures over it move along with a node of its model", "values": {"0": "no", "1": "yes"}, "used": "client", "sure": "code", "source": "read in the client's code"},
+  "footstepType": {"about": "Whose steps it sounds like, as in Footsteps; SurfaceType replaced it. Older versions only", "refers": "Footsteps.objectType", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "animationGroupID": {"about": "Its animation group; animationGroupIDs replaced it. Version 0.179 only", "refers": "AnimationIndex.animationGroupID", "used": "nothing", "sure": "data", "source": "all numbers are there, and 830 rows have the same one in animationGroupIDs of 0.185"}
  }},
  "RenderComponentFlash": {"about": "A Flash movie shown on a part of a model, such as a screen", "columns": {
   "id": {"about": "The row in RenderComponent of the model", "refers": "RenderComponent.id", "used": "client", "sure": "code", "source": "read in the client's code"},
@@ -1349,7 +1438,9 @@
   "code": {"about": "What the player types", "used": "server", "sure": "server", "source": "as DarkflameServer uses it"},
   "attachmentLOT": {"about": "The gift", "refers": "Objects.id", "used": "server", "sure": "server", "source": "as DarkflameServer uses it"},
   "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
-  "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "nothing", "sure": "data", "source": "follows from the data"}
+  "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "subjectText": {"about": "Subject of the mail with the reward. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "bodyText": {"about": "Text of the mail with the reward. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "Rewards": {"about": "What players get for reaching a level", "columns": {
   "id": {"about": "Number of the row", "used": "client", "sure": "code", "source": "read in the client's code"},
@@ -1372,7 +1463,8 @@
   "useAltLandingPrecondition": {"about": "Whether altLandingPrecondition counts", "values": {"0": "no", "1": "yes"}, "used": "client", "sure": "code", "source": "read in the client's code"},
   "launchPrecondition": {"about": "What a player needs to launch", "refers": "Preconditions.id", "used": "client", "sure": "code", "source": "read in the client's code"},
   "altLandingPrecondition": {"about": "Players who meet this arrive at altLandingSpawnPointName", "refers": "Preconditions.id", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "altLandingSpawnPointName": {"about": "The other place where players arrive", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "altLandingSpawnPointName": {"about": "The other place where players arrive", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "description": {"about": "LEGO's own note on the row. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "SceneTable": {"about": "Scenes of old zone files; newer zones name their scenes themselves", "columns": {
   "sceneID": {"about": "Number of the scene, as in the zone file", "used": "client", "sure": "code", "source": "read in the client's code"},
@@ -1388,7 +1480,7 @@
   "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
   "behaviorID": {"about": "Its first behavior", "refers": "BehaviorTemplate.behaviorID", "used": "both", "sure": "code", "source": "read in the client's code"},
   "imaginationcost": {"about": "What it costs", "unit": "imagination", "used": "both", "sure": "code", "source": "read in the client's code"},
-  "cooldowngroup": {"about": "Skills of one group share the wait: using one makes all of them wait", "values": {"-1": "no group", "0": "generic, such as enemies and tests", "1": "main hand attack", "2": "special attack", "3": "stuns, roots and sleep", "4": "knockback", "5": "heals life", "6": "restores imagination", "7": "repairs armor", "8": "shields", "9": "status buffs", "10": "movement speed", "11": "attack speed", "12": "other buffs, such as the money magnet", "13": "social emotes", "14": "other, such as the garden shovel", "15": "calls a pet", "16": "stat bonuses", "17": "trigger skills", "18": "faction key", "19": "taunts", "20": "faction kit: head", "21": "faction kit: neck and back", "22": "faction kit: chest", "23": "faction kit: legs", "24": "faction kit: off hand", "25": "faction kit: bonus 1", "26": "faction kit: bonus 2", "27": "faction kit: extra", "28": "faction kit: consumable", "29": "faction kit: complete", "30": "teleport to a property", "50": "consumable: speed", "51": "consumable: attacks", "52": "consumable: models that are set up", "53": "consumable: movement control", "54": "consumable: knockback", "55": "consumable: life", "56": "consumable: imagination", "57": "consumable: armor", "58": "consumable: other", "59": "consumable: raises the maximum", "69": "consumable: Nexus Nectar (later version only)", "70": "activated: other", "71": "activated: attacks", "72": "activated: sets up an object", "73": "activated: movement control", "74": "activated: knockback", "75": "activated: life", "76": "activated: imagination", "77": "activated: armor", "78": "activated: other", "79": "activated: raises the maximum", "94": "second skill when smashed", "95": "maps, such as treasure finding", "96": "passive: Master Builder", "97": "passive: Lucky", "98": "when smashed", "99": "books", "103": "trial gear boost", "105": "trial gear"}, "used": "client", "sure": "code", "source": "LEGO's own list of names in the later database, and the client's code"},
+  "cooldowngroup": {"about": "Skills of one group share the wait: using one makes all of them wait", "values": {"-1": "no group", "0": "generic, such as enemies and tests", "1": "main hand attack", "2": "special attack", "3": "stuns, roots and sleep", "4": "knockback", "5": "heals life", "6": "restores imagination", "7": "repairs armor", "8": "shields", "9": "status buffs", "10": "movement speed", "11": "attack speed", "12": "other buffs, such as the money magnet", "13": "social emotes", "14": "other, such as the garden shovel", "15": "calls a pet", "16": "stat bonuses", "17": "trigger skills", "18": "faction key", "19": "taunts", "20": "faction kit: head", "21": "faction kit: neck and back", "22": "faction kit: chest", "23": "faction kit: legs", "24": "faction kit: off hand", "25": "faction kit: bonus 1", "26": "faction kit: bonus 2", "27": "faction kit: extra", "28": "faction kit: consumable", "29": "faction kit: complete", "30": "teleport to a property", "50": "consumable: speed", "51": "consumable: attacks", "52": "consumable: models that are set up", "53": "consumable: movement control", "54": "consumable: knockback", "55": "consumable: life", "56": "consumable: imagination", "57": "consumable: armor", "58": "consumable: other", "59": "consumable: raises the maximum", "69": "consumable: Nexus Nectar (later version only)", "70": "activated: other", "71": "activated: attacks", "72": "activated: sets up an object", "73": "activated: movement control", "74": "activated: knockback", "75": "activated: life", "76": "activated: imagination", "77": "activated: armor", "78": "activated: other", "79": "activated: raises the maximum", "94": "second skill when smashed", "95": "maps, such as treasure finding", "96": "passive: Master Builder", "97": "passive: Lucky", "98": "when smashed", "99": "books", "103": "trial gear boost", "105": "trial gear", "999": "maps, such as treasure finding; versions 0.185 and 0.186"}, "used": "client", "sure": "code", "source": "LEGO's own list of names in the later database, and the client's code"},
   "cooldown": {"about": "How long until it can be used again", "unit": "seconds", "used": "both", "sure": "code", "source": "read in the client's code"},
   "inNpcEditor": {"about": "Whether LEGO's zone editor offered it when an NPC was made", "values": {"0": "no", "1": "yes"}, "used": "nothing", "sure": "code", "source": "LEGO's zone editor read it; the released client does not"},
   "skillIcon": {"about": "Its picture", "refers": "Icons.IconID", "used": "client", "sure": "code", "source": "read in the client's code"},
@@ -1402,7 +1494,13 @@
   "hideIcon": {"about": "Whether the info window leaves the skill out", "values": {"0": "no", "1": "yes"}, "used": "client", "sure": "code", "source": "read in the client's code"},
   "localize": {"about": "Whether the texts of the row went to LEGO's translators; the game does not look at it", "values": {"0": "no", "1": "yes"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
   "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "cancelType": {"about": "Whether something ends the skill early", "values": {"1": "it ends when the player moves, as for emotes, music and eating"}, "used": "client", "sure": "code", "source": "read in the client's code"}
+  "cancelType": {"about": "Whether something ends the skill early", "values": {"1": "it ends when the player moves, as for emotes, music and eating"}, "used": "client", "sure": "code", "source": "read in the client's code"},
+  "name": {"about": "Name of the skill. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "description": {"about": "LEGO's own note on the row. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "descriptionUI": {"about": "What the skill does, as the tooltip shows it: %(DamageCombo) and %(Description) begin its parts. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "imHealUI": {"about": "How much imagination the tooltip says it restores; empty in all rows. Version 0.179 only", "used": "nothing", "sure": "guess", "source": "from its name"},
+  "lifeHealUI": {"about": "How much life the tooltip says it restores; empty in all rows. Version 0.179 only", "used": "nothing", "sure": "guess", "source": "from its name"},
+  "armorHealUI": {"about": "How much armor the tooltip says it restores; empty in all rows. Version 0.179 only", "used": "nothing", "sure": "guess", "source": "from its name"}
  }},
  "SkillLoadLevels": {"about": "A shot of a launcher: its skills and marks on the ground. Only in the later database", "columns": {
   "id": {"about": "Number of the shot", "used": "nothing", "sure": "data", "source": "follows from the data"},
@@ -1463,7 +1561,8 @@
   "imageName": {"about": "Its picture", "used": "client", "sure": "code", "source": "read in the client's code"},
   "localize": {"about": "Whether the texts of the row went to LEGO's translators; the game does not look at it", "values": {"0": "no", "1": "yes"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
   "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
-  "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "menuText": {"about": "The text in the menu. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "SubscriptionPricing": {"about": "What a month of membership cost in a country", "columns": {
   "id": {"about": "Number of the row", "used": "client", "sure": "code", "source": "read in the client's code"},
@@ -1572,14 +1671,16 @@
   "endColorR": {"about": "Red part of its last color", "unit": "0 to 255", "used": "client", "sure": "code", "source": "read in the client's code"},
   "endColorG": {"about": "Green part of its last color", "unit": "0 to 255", "used": "client", "sure": "code", "source": "read in the client's code"},
   "endColorB": {"about": "Blue part of its last color", "unit": "0 to 255", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "endColorA": {"about": "How opaque it is at the end", "unit": "0 to 255", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "endColorA": {"about": "How opaque it is at the end", "unit": "0 to 255", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "description": {"about": "LEGO's own note on the row. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "UGBehaviorSounds": {"about": "A sound players can use in behaviors of their models. Its name is in locale.xml", "columns": {
   "id": {"about": "Number of the sound", "used": "both", "sure": "code", "source": "read in the client's code"},
   "guid": {"about": "The sound, as the number of an FMOD event", "used": "client", "sure": "code", "source": "read in the client's code"},
   "localize": {"about": "Whether the texts of the row went to LEGO's translators; the game does not look at it", "values": {"0": "no", "1": "yes"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
   "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
-  "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"}
+  "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"},
+  "name": {"about": "Name of the sound as players see it. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "VehiclePhysics": {"about": "How a car drives and sounds. Parts of the car change some of the numbers, see VehicleStatMap", "columns": {
   "id": {"about": "Number of the row; objects name it in ComponentsRegistry with type 30", "used": "client", "sure": "code", "source": "read in the client's code"},
@@ -1684,7 +1785,8 @@
   "AudioAirtimeForLightLand": {"about": "How long it has to be in the air for that sound", "unit": "seconds", "used": "client", "sure": "code", "source": "read in the client's code"},
   "AudioEventHeavyLand": {"about": "The sound when it lands after a long jump", "used": "client", "sure": "code", "source": "read in the client's code"},
   "AudioAirtimeForHeavyLand": {"about": "How long it has to be in the air for that sound", "unit": "seconds", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "bWheelsVisible": {"about": "Whether the game shows its own wheels; empty: yes", "values": {"0": "no", "1": "yes"}, "used": "client", "sure": "code", "source": "read in the client's code"}
+  "bWheelsVisible": {"about": "Whether the game shows its own wheels; empty: yes", "values": {"0": "no", "1": "yes"}, "used": "client", "sure": "code", "source": "read in the client's code"},
+  "name": {"about": "LEGO's name for the settings. Older versions only", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "VehicleStatMap": {"about": "What one point on a car part changes in VehiclePhysics", "columns": {
   "id": {"about": "Groups the rows of one stat; the game goes by ModuleStat", "used": "nothing", "sure": "data", "source": "follows from the data"},
@@ -1704,7 +1806,8 @@
   "itemID": {"about": "The item", "refers": "Objects.id", "used": "client", "sure": "code", "source": "read in the client's code"},
   "localize": {"about": "Whether the texts of the row went to LEGO's translators; the game does not look at it", "values": {"0": "no", "1": "yes"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
   "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"}
+  "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "description": {"about": "The text about the item. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "WhatsCoolNewsAndTips": {"about": "A story or tip in the window with news. The texts are in locale.xml", "columns": {
   "id": {"about": "Number of the entry", "used": "client", "sure": "code", "source": "read in the client's code"},
@@ -1712,7 +1815,9 @@
   "type": {"about": "Whether it is a story or a tip", "values": {"1": "news story", "2": "tip"}, "used": "client", "sure": "code", "source": "read in the client's code"},
   "localize": {"about": "Whether the texts of the row went to LEGO's translators; the game does not look at it", "values": {"0": "no", "1": "yes"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
   "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"},
-  "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"}
+  "locStatus": {"about": "How far LEGO's translators were with the texts of the row; the game does not look at it", "values": {"0": "never localize", "1": "text not final yet", "2": "done, may be localized"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "storyTitle": {"about": "Title of the news. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "text": {"about": "Text of the news. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "WorldConfig": {"about": "Settings for the whole game, in a single row", "columns": {
   "WorldConfigID": {"about": "Number of the row; there is only one", "used": "nothing", "sure": "data", "source": "follows from the data"},
@@ -1788,7 +1893,10 @@
   "targetVersion": {"about": "The version the news is about: the same as gate_version shows \"new\" on it, another one \"coming soon\"; empty: neither", "used": "client", "sure": "code", "source": "read in the client's code"},
   "showForPlayerType": {"about": "Whom it is shown to; what 2 means is a guess", "values": {"0": "everybody", "1": "free players: these rows advertise membership", "2": "a guess: members"}, "used": "nothing", "sure": "data", "source": "all rows with 1 advertise membership; the released client does not read it"},
   "isMemberFeature": {"about": "Whether it is about something for members only", "values": {"0": "no", "1": "yes"}, "used": "nothing", "sure": "data", "source": "follows from the data"},
-  "f2pWeight": {"about": "How often it is chosen for free players", "unit": "weight", "used": "nothing", "sure": "data", "source": "follows from the data"}
+  "f2pWeight": {"about": "How often it is chosen for free players", "unit": "weight", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "title": {"about": "Title of the tip. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "tip1": {"about": "First text of the tip. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "tip2": {"about": "Second text of the tip. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }},
  "ZoneSummary": {"about": "What the summary of a zone counts, such as its flags", "columns": {
   "zoneID": {"about": "The zone", "refers": "ZoneTable.zoneID", "used": "client", "sure": "code", "source": "read in the client's code"},
@@ -1824,6 +1932,7 @@
   "teamRadius": {"about": "How near team members have to be to share loot and mission progress; empty or 0: 250, below 0: anywhere in the zone", "unit": "game units", "used": "client", "sure": "code", "source": "read in the client's code"},
   "gate_version": {"about": "The feature the row belongs to: without it in FeatureGating the game acts as if the row were not there; empty: always there", "refers": "FeatureGating.featureName", "used": "client", "sure": "code", "source": "read in the client's code"},
   "mountsAllowed": {"about": "Whether players can ride there", "values": {"0": "no", "1": "yes"}, "used": "server", "sure": "server", "source": "as DarkflameServer uses it"},
-  "displayDetailedDescription": {"about": "A longer text about the zone", "used": "nothing", "sure": "data", "source": "follows from the data"}
+  "displayDetailedDescription": {"about": "A longer text about the zone", "used": "nothing", "sure": "data", "source": "follows from the data"},
+  "summary": {"about": "A line about the zone; ten zones have one. Older versions only; locale.xml has the texts since", "used": "nothing", "sure": "data", "source": "follows from the data"}
  }}
 }

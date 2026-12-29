@@ -16,6 +16,7 @@ FIELDS = {"about", "unit", "values", "refers", "used", "sure", "source"}
 # Broken rows in LEGO's own data: values that mean nothing
 EXCEPTIONS = {
     ("mapIcon", "iconState"): {"183"},  # one vendor of the later database; the number of its icon by mistake
+    ("ItemComponent", "itemType"): {"87"},  # two hats of 0.190.28 to 1.9.76; 2 before and after
 }
 
 # Not in 1.10.64 or the version after it: from older versions, a later one, or modifications. Give a
@@ -25,6 +26,57 @@ OTHER_VERSIONS = {
     "Footsteps", "LUPObjects", "NPCCreateData", "PreconditionTypes", "XrefPet2PropertyPet", "mapAnimationFlags",
     "mapComponentType", "mapFacesAndHair", "testCharacters", "testtable2", ("SurfaceType", "Name"),
 }
+
+# The same for columns of tables that the newer versions have too
+OTHER_COLUMNS = {
+    "AICombatRoles": "description",
+    "Activities": "Description ActivityName scoreName value1Name value2Name scoreSort value1Sort value2Sort",
+    "ActivityText": "text subjectText",
+    "Animations": "sound1 sound2 sound3 sound4 sound5 leftSound rightSound",
+    "BehaviorEffect": "soundName soundIs3D",
+    "BehaviorParameter": "_internalSkillID",
+    "BuffDefinitions": "Name",
+    "CelebrationParameters": "description",
+    "DeletionRestrictions": "failureReason",
+    "DestructibleComponent": "protection_disruption protection_elemental protection_physical",
+    "Emotes": "outputText targetText",
+    "Factions": "description",
+    "ItemComponent": "weaponType reqFactionID",
+    "ItemSets": "displayName description kitName skillWith2 skillWith3 skillWith4 skillWith5 castType2 castType3 castType4 castType5",
+    "LootMatrixIndex": "description",
+    "LootTableIndex": "description",
+    "MinifigDecals_Legs": "_description",
+    "MinifigDecals_Torsos": "_description",
+    "MissionEmail": "senderName subjectText bodyText announceText",
+    "MissionTasks": "description",
+    "MissionText": "description offer offer_repeatable in_progress ready_to_complete completion_fail_tip completion_succeed_tip accept_chat_bubble bubble_prereq_not_met chat_state_1 chat_state_2 chat_state_3 chat_state_4 chat_state_3_turnin chat_state_4_turnin",
+    "Missions": "name requirement_mission",
+    "NpcIcons": "description",
+    "PetAbilities": "DisplayName",
+    "PetComponent": "description eggLotId playerFlag",
+    "PlayerFlags": "description",
+    "PlayerStatistics": "statStr description",
+    "Preconditions": "description FailureReason",
+    "PropertyEntranceComponent": "description",
+    "PropertyTemplate": "name description reputationPerVote",
+    "RarityTableIndex": "description",
+    "RebuildComponent": "prerequisite_imagination",
+    "RenderComponent": "footstepType animationGroupID",
+    "RewardCodes": "subjectText bodyText",
+    "RocketLaunchpadControlComponent": "description",
+    "SkillBehavior": "name description descriptionUI imHealUI lifeHealUI armorHealUI",
+    "SpeedchatMenu": "menuText",
+    "TrailEffects": "description",
+    "UGBehaviorSounds": "name",
+    "VehiclePhysics": "name",
+    "WhatsCoolItemSpotlight": "description",
+    "WhatsCoolNewsAndTips": "storyTitle text",
+    "ZoneLoadingTips": "title tip1 tip2",
+    "ZoneTable": "summary",
+    "brickAttributes": "name",
+    "mapTextureResource": "soundtype",
+}
+OTHER_VERSIONS |= {(table, column) for table, columns in OTHER_COLUMNS.items() for column in columns.split()}
 
 
 def values_of(value):
