@@ -191,6 +191,7 @@ target_include_directories(resource_manager PRIVATE
     src/skill_editor
     ${SKILL_EDITOR}
     ${NIF_VIEWER}
+    ${model_tools_SOURCE_DIR}/src   # its common/ headers
     ${GFX_EDITOR}
     ${skill_editor_SOURCE_DIR}
     ${CMAKE_CURRENT_BINARY_DIR}   # for embedded_schema.h
@@ -279,7 +280,7 @@ if(PROJECT_IS_TOP_LEVEL)
         src/loot/simulator_panel.cpp                src/loot/simulator_panel.h
     )
     qt_add_resources(resource_manager_tests "columns" PREFIX "/" BASE src/core FILES src/core/columns.json)
-    target_include_directories(resource_manager_tests PRIVATE src src/core ${NIF_VIEWER} ${GFX_EDITOR})
+    target_include_directories(resource_manager_tests PRIVATE src src/core ${NIF_VIEWER} ${model_tools_SOURCE_DIR}/src ${GFX_EDITOR})
     target_link_libraries(resource_manager_tests PRIVATE ZLIB::ZLIB gl_viewport lu_assets Qt6::Widgets Qt6::OpenGL SQLite::SQLite3)
     add_test(NAME resource_manager_tests COMMAND resource_manager_tests)
 endif()
